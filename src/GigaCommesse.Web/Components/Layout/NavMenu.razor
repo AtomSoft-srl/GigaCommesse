@@ -1,0 +1,205 @@
+@rendermode InteractiveServer
+@inject MenuService         MenuSvc
+@inject ICurrentOperatore   Op
+@inject NavigationManager   Nav
+@inject ImpostazioneService ImpSvc
+@implements IDisposable
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">
+            <img src="@_logoUrl" alt="GigaSolar srl" height="28" class="me-2" />
+        </a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column nav-menu-root">
+
+        @foreach (var nodo in _albero)
+        {
+            var haFiglie = nodo.Figlie.Count > 0;
+            var pronta   = MacroPronta(nodo);
+            var aperta   = _aperti.Contains(nodo.Voce.VoceMenuId);
+
+            @if (haFiglie)
+            {
+                @if (pronta)
+                {
+                    @* Macro con figlie + pronta → accordion toggle *@
+                    <button class="nav-macro"
+                            @onclick="() => ToggleENaviga(nodo.Voce)"
+                            aria-expanded="@aperta.ToString().ToLowerInvariant()">
+                        @if (nodo.Voce.Icona is not null)
+                        {
+                            <i class="bi @nodo.Voce.Icona" aria-hidden="true"></i>
+                        }
+                        <span class="nav-macro__label">@nodo.Voce.Etichetta</span>
+                        <i class="bi @(aperta ? "bi-chevron-down" : "bi-chevron-right") nav-macro__chevron"
+                           aria-hidden="true"></i>
+                    </button>
+                    @if (aperta)
+                    {
+                        <div class="nav-figlie" role="group"
+                             aria-label="Voci di @nodo.Voce.Etichetta">
+                            @foreach (var f in nodo.Figlie)
+                            {
+                                @RenderFiglia(f)
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    @* Macro con figlie tutte non-pronte → grigia, non espande *@
+                    <div class="nav-item--non-pronta"
+                         title="Disponibile prossimamente" aria-disabled="true">
+                        @if (nodo.Voce.Icona is not null)
+                        {
+                            <i class="bi @nodo.Voce.Icona nav-link-icon" aria-hidden="true"></i>
+                        }
+                        <span class="nav-link-label">@nodo.Voce.Etichetta</span>
+                        <i class="bi bi-lock nav-arrivo-lock" aria-hidden="true"></i>
+                    </div>
+                }
+            }
+            else if (pronta && nodo.Voce.Rotta is not null)
+            {
+                @* Macro foglia + pronta → naviga *@
+                <div class="nav-foglia">
+                    <NavLink class="nav-link" href="@nodo.Voce.Rotta.TrimStart('/')"
+                             Match="@(nodo.Voce.Rotta == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                        @if (nodo.Voce.Icona is not null)
+                        {
+                            <i class="bi @nodo.Voce.Icona" aria-hidden="true"></i>
+                        }
+                        @nodo.Voce.Etichetta
+                    </NavLink>
+                </div>
+            }
+            else
+            {
+                @* Macro foglia non-pronta *@
+                <div class="nav-item--non-pronta"
+                     title="Disponibile prossimamente" aria-disabled="true">
+                    @if (nodo.Voce.Icona is not null)
+                    {
+                        <i class="bi @nodo.Voce.Icona nav-link-icon" aria-hidden="true"></i>
+                    }
+                    <span class="nav-link-label">@nodo.Voce.Etichetta</span>
+                    <i class="bi bi-lock nav-arrivo-lock" aria-hidden="true"></i>
+                </div>
+            }
+        }
+
+    </nav>
+</div>
+
+@code {
+    private sealed record VoceNodo(VoceMenuDto Voce, IReadOnlyList<VoceMenuDto> Figlie);
+
+    private IReadOnlyList<VoceNodo> _albero  = [];
+    private HashSet<int>            _aperti  = [];   // VoceMenuId delle macro-voci aperte
+    private string                  _logoUrl = "/img/gigasolar.png";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+
+        try
+        {
+            var logo = await ImpSvc.GetValoreAsync("logo.aziendale");
+            if (!string.IsNullOrWhiteSpace(logo)) _logoUrl = logo;
+        }
+        catch { }
+
+        if (Op.OperatoreId <= 0) return;
+        try
+        {
+            var piatto = await MenuSvc.PerOperatoreAsync(Op.OperatoreId);
+            ConstruisciAlbero(piatto);
+            ApriAttiva();
+        }
+        catch { }
+    }
+
+    private void ConstruisciAlbero(IReadOnlyList<VoceMenuDto> piatto)
+    {
+        var figliMap = piatto
+            .Where(v => v.ParentId.HasValue)
+            .GroupBy(v => v.ParentId!.Value)
+            .ToDictionary(g => g.Key, g =>
+                (IReadOnlyList<VoceMenuDto>)g.OrderBy(v => v.Ordine).ToList());
+
+        _albero = piatto
+            .Where(v => v.ParentId == null)
+            .OrderBy(v => v.Ordine)
+            .Select(v => new VoceNodo(v, figliMap.GetValueOrDefault(v.VoceMenuId, [])))
+            .ToList();
+    }
+
+    // Regola 5: macro con figlie → pronta se almeno una figlia è Pronta=true
+    private static bool MacroPronta(VoceNodo n) =>
+        n.Figlie.Count == 0 ? n.Voce.Pronta : n.Figlie.Any(f => f.Pronta);
+
+    // Regola 7: apre la macro-voce che contiene la rotta della pagina attiva
+    private void ApriAttiva()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?')[0];
+        if (string.IsNullOrEmpty(path)) return;
+
+        foreach (var n in _albero.Where(n => n.Figlie.Count > 0))
+        {
+            if (n.Figlie.Any(f => f.Rotta is not null &&
+                    path.StartsWith(f.Rotta.TrimStart('/'), StringComparison.OrdinalIgnoreCase)))
+            {
+                _aperti.Add(n.Voce.VoceMenuId);
+            }
+        }
+    }
+
+    private void OnLocationChanged(object? _, LocationChangedEventArgs __)
+    {
+        ApriAttiva();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private RenderFragment RenderFiglia(VoceMenuDto f) => __builder =>
+    {
+        if (f.Pronta && f.Rotta is not null)
+        {
+            <div class="nav-figlia">
+                <NavLink class="nav-link" href="@f.Rotta.TrimStart('/')"
+                         Match="@(f.Rotta == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                    @if (f.Icona is not null)
+                    {
+                        <i class="bi @f.Icona" aria-hidden="true"></i>
+                    }
+                    @f.Etichetta
+                </NavLink>
+            </div>
+        }
+        else
+        {
+            <div class="nav-figlia nav-figlia--non-pronta"
+                 title="Disponibile prossimamente" aria-disabled="true">
+                @if (f.Icona is not null)
+                {
+                    <i class="bi @f.Icona nav-link-icon" aria-hidden="true"></i>
+                }
+                <span class="nav-link-label">@f.Etichetta</span>
+                <i class="bi bi-lock nav-arrivo-lock" aria-hidden="true"></i>
+            </div>
+        }
+    };
+
+    private void ToggleENaviga(VoceMenuDto v)
+    {
+        if (!_aperti.Remove(v.VoceMenuId)) _aperti.Add(v.VoceMenuId);
+        Nav.NavigateTo(v.Rotta ?? "/" + v.Codice);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

@@ -1,0 +1,84 @@
+@rendermode InteractiveServer
+@inject ICurrentOperatore Op
+@inject NavigationManager Nav
+
+<div class="gc-user-menu" @ref="_root">
+
+    <button class="gc-user-menu__btn"
+            @onclick="Toggle"
+            aria-haspopup="true"
+            aria-expanded="@_aperto.ToString().ToLowerInvariant()"
+            aria-label="Menu utente @Op.Nome">
+        <div class="gc-user-avatar" aria-hidden="true">@_iniziali</div>
+    </button>
+
+    @if (_aperto)
+    {
+        <div class="gc-user-menu__panel" role="menu" @onclick:stopPropagation="true">
+
+            @* Intestazione utente *@
+            <div class="gc-um-hdr">
+                <div class="gc-user-avatar gc-user-avatar--lg" aria-hidden="true">@_iniziali</div>
+                <div class="gc-um-hdr__info">
+                    <span class="gc-um-hdr__nome">@Op.Nome</span>
+                    <span class="gc-um-hdr__email">@Op.Email</span>
+                </div>
+            </div>
+
+            <div class="gc-um-sep" role="separator"></div>
+
+            @* Link scheda anagrafica personale *@
+            @if (Op.AnagraficaId.HasValue)
+            {
+                <a class="gc-um-voce" href="/anagrafiche/@Op.AnagraficaId" role="menuitem" @onclick="Chiudi">
+                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                    Scheda anagrafica
+                </a>
+            }
+            else
+            {
+                <a class="gc-um-voce" href="/anagrafiche" role="menuitem" @onclick="Chiudi">
+                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                    Anagrafiche
+                </a>
+            }
+
+            <a class="gc-um-voce" href="/preferenze" role="menuitem" @onclick="Chiudi">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                Preferenze
+            </a>
+
+            <div class="gc-um-sep" role="separator"></div>
+
+            <a class="gc-um-voce gc-um-voce--esci" href="/accesso/esci" role="menuitem">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                Esci
+            </a>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    private bool           _aperto   = false;
+    private string         _iniziali = "?";
+    private ElementReference _root;
+
+    protected override void OnInitialized()
+    {
+        _iniziali = CalcolaIniziali(Op.Nome);
+    }
+
+    private static string CalcolaIniziali(string? nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome)) return "?";
+        var parole = nome.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parole.Length >= 2
+            ? $"{char.ToUpperInvariant(parole[0][0])}{char.ToUpperInvariant(parole[1][0])}"
+            : char.ToUpperInvariant(parole[0][0]).ToString();
+    }
+
+    private void Toggle() => _aperto = !_aperto;
+    private void Chiudi() => _aperto = false;
+}

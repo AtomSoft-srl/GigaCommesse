@@ -1,0 +1,29 @@
+.gc-topbar {
+    display:          flex;
+    align-items:      center;
+    height:           3.5rem;
+    background-color: var(--surface);
+    border-bottom:    1px solid var(--border);
+    padding:          0 1.5rem 0 2rem;
+    position:         sticky;
+    top:              0;
+    z-index:          1;
+}
+
+.gc-topbar__contesto {
+    flex:      0 0 auto;
+    min-width: 0;
+    max-width: 55%;
+    overflow:  hidden;
+}
+
+.gc-topbar__esito {
+    flex:            1;
+    display:         flex;
+    justify-content: center;
+    align-items:     center;
+}
+
+.gc-topbar__identita {
+    flex-shrink: 0;
+}

@@ -1,0 +1,52 @@
+@using System.Security.Claims
+@inject IHttpContextAccessor HttpCtx
+@inject TemaService           TemaService
+
+<!DOCTYPE html>
+<html lang="it" data-theme="@_tema">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <!-- Allinea localStorage al tema calcolato server-side (SSR): evita FOUC da stale cache -->
+    <script>(function(){var t=document.documentElement.getAttribute('data-theme');if(t)localStorage.setItem('giga-theme',t);})();</script>
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    <link rel="stylesheet" href="lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["GigaCommesse.Web.styles.css"]" />
+    <ImportMap />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="js/theme.js"></script>
+</body>
+
+</html>
+
+@code {
+    // Fallback di emergenza usato solo se TemaService lancia (DB irraggiungibile).
+    // In produzione stabile questo valore non dovrebbe mai comparire:
+    // il default vero è Impostazione.tema.default nel DB.
+    private string _tema = "ardesia";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var claim = HttpCtx.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int? opId = int.TryParse(claim, out var id) && id > 0 ? id : null;
+            _tema = await TemaService.RisolviAsync(opId);
+        }
+        catch
+        {
+            // _tema rimane "ardesia" (fallback emergenza)
+        }
+    }
+}

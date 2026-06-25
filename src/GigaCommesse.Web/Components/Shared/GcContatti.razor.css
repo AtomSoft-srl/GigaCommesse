@@ -1,0 +1,48 @@
+.gc-contatti {
+    display:     flex;
+    align-items: center;
+    gap:         0.15rem;
+}
+
+/* Le icone sono invisibili di default; GcLista le scopre al hover della riga */
+.gc-contatti__icona {
+    opacity:       0;
+    width:         28px;
+    height:        28px;
+    min-width:     28px;
+    border-radius: 50%;
+    display:       flex;
+    align-items:   center;
+    justify-content: center;
+    color:          var(--text-soft);
+    background:     transparent;
+    text-decoration: none;
+    transition:     color 0.12s, background 0.12s;
+    /* La transizione di opacity è gestita da GcLista via ::deep */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-contatti__icona { transition: none; }
+}
+
+.gc-contatti__icona:hover {
+    color:       var(--accent);
+    background:  var(--accent-soft);
+}
+
+/* WhatsApp: hover verde specifico */
+.gc-contatti__wa:hover {
+    color:       #25D366;
+    background:  color-mix(in srgb, #25D366 15%, transparent);
+}
+
+/* Slot vuoto: stessa dimensione dell'icona, invisibile e non interattivo */
+.gc-contatti__slot {
+    width:          28px;
+    height:         28px;
+    min-width:      28px;
+    display:        inline-flex;
+    flex-shrink:    0;
+    visibility:     hidden;
+    pointer-events: none;
+}

@@ -1,0 +1,293 @@
+@page "/anagrafiche/{Id:int}"
+@rendermode InteractiveServer
+@inject AnagraficaService Svc
+@inject ICurrentOperatore   Op
+@inject IAppStatus          AppStatus
+
+<PageTitle>@(_dto?.Denominazione ?? "Caricamento…") — GigaCommesse</PageTitle>
+
+@if (_caricamento)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else if (_nonTrovata)
+{
+    <p class="text-muted">Anagrafica non trovata.</p>
+    <a href="/anagrafiche">← Torna alla lista</a>
+}
+else
+{
+    <div class="hub">
+
+        @* ── Header ─────────────────────────────────────────────── *@
+        <GcHubHeader Denominazione="@_dto!.Denominazione"
+                     PersonaGiuridica="@_dto.PersonaGiuridica"
+                     ColoreAvatar="ColoreAvatar.PerTipo"
+                     ChiaveColore="@_primoTipo"
+                     Email="@_dto.Email"
+                     Telefono="@_dto.Telefono"
+                     Attivo="@_dto.Attivo"
+                     PuoToggle="@Op.PuoScrivere("vendita")"
+                     OnToggle="ToggleAttivoAsync"
+                     HrefModifica="@($"/anagrafiche/{Id}/modifica")">
+            <Badges>
+                @foreach (var t in _tipiDescrizioni)
+                {
+                    <GcPill Categoria="@t" />
+                }
+            </Badges>
+        </GcHubHeader>
+
+        @* ── Fili / collegamenti ─────────────────────────────────── *@
+        @if (_puoVendita || _puoFatturazione)
+        {
+            <section class="hub__sezione">
+                <h3 class="hub__sezione-titolo">Collegamenti</h3>
+                <div class="hub__fili-griglia">
+                    @if (_puoVendita)
+                    {
+                        <GcHubSezioneFilo Label="Ordini"
+                                          Conteggio="@(_fili?.NumOrdini ?? 0)"
+                                          Tipo="ord"
+                                          Rotta="@($"/ordini?clienteId={Id}")" />
+                        <GcHubSezioneFilo Label="Preventivi"
+                                          Conteggio="@(_fili?.NumPreventivi ?? 0)"
+                                          Tipo="prev"
+                                          Rotta="@($"/preventivi?clienteId={Id}")" />
+                        <GcHubSezioneFilo Label="Documenti"
+                                          Conteggio="@(_fili?.NumDocumenti ?? 0)"
+                                          Tipo="doc"
+                                          Rotta="@($"/documenti?clienteId={Id}")" />
+                    }
+                    @if (_puoFatturazione)
+                    {
+                        <GcHubSezioneFilo Label="Fatture"
+                                          Conteggio="@(_fili?.NumFatture ?? 0)"
+                                          Tipo="fatt"
+                                          Rotta="@($"/fatture?clienteId={Id}")" />
+                        <GcHubSezioneFilo Label="Movimenti"
+                                          Conteggio="@(_fili?.NumMovimenti ?? 0)"
+                                          Tipo="mov"
+                                          Rotta="@($"/movimenti?clienteId={Id}")" />
+                    }
+                </div>
+            </section>
+        }
+
+        @* ── Corpo (layout a 2 colonne) ─────────────────────────── *@
+        <GcHubColonne>
+            <Main>
+
+                @* Card: Indirizzi *@
+                <GcHubCard Titolo="Indirizzi">
+                    @if (_indirizzi.Count > 0)
+                    {
+                        @foreach (var ind in _indirizzi)
+                        {
+                            <div class="hub-indirizzo @(ind.Principale ? "hub-indirizzo--principale" : "")">
+                                @if (!string.IsNullOrEmpty(ind.Tipo))
+                                {
+                                    <span class="hub-indirizzo__tipo">@ind.Tipo</span>
+                                }
+                                <span class="hub-indirizzo__via">
+                                    @ind.Via@(!string.IsNullOrEmpty(ind.Civico) ? $" {ind.Civico}" : "")
+                                </span>
+                                <span class="hub-indirizzo__citta">
+                                    @ind.Cap @ind.Comune@(!string.IsNullOrEmpty(ind.Prov) ? $" ({ind.Prov})" : "")
+                                </span>
+                            </div>
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(_dto.Indirizzo) || !string.IsNullOrEmpty(_dto.Comune))
+                    {
+                        <div class="hub-indirizzo hub-indirizzo--principale">
+                            <span class="hub-indirizzo__tipo">Residenza</span>
+                            @if (!string.IsNullOrEmpty(_dto.Indirizzo))
+                            {
+                                <span class="hub-indirizzo__via">@_dto.Indirizzo</span>
+                            }
+                            <span class="hub-indirizzo__citta">
+                                @_dto.Cap @_dto.Comune@(!string.IsNullOrEmpty(_dto.Prov) ? $" ({_dto.Prov})" : "")
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="hub-vuoto">Nessun indirizzo</span>
+                    }
+                </GcHubCard>
+
+                @* Card: Account collegati — visibile solo con permesso operatori *@
+                @if (_puoOperatori)
+                {
+                    <GcHubCard Titolo="Account collegati">
+                        @if (_account.Count == 0)
+                        {
+                            <span class="hub-vuoto">Nessun account collegato</span>
+                        }
+                        else
+                        {
+                            @foreach (var acc in _account)
+                            {
+                                <div class="hub-account @(!acc.Attivo ? "hub-account--inattivo" : "")">
+                                    <div class="hub-account__email">@acc.Email</div>
+                                    <div class="hub-account__meta">
+                                        <span class="hub-account__ruolo">@acc.Ruolo</span>
+                                        @if (acc.UltimoAccesso.HasValue)
+                                        {
+                                            <span class="hub-account__accesso">
+                                                Ultimo accesso: @acc.UltimoAccesso.Value.ToString("dd/MM/yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="hub-account__accesso">Mai effettuato l'accesso</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </GcHubCard>
+                }
+
+            </Main>
+            <Dati>
+
+                @* Card: Anagrafica *@
+                <GcHubCard Titolo="Anagrafica">
+                    @if (!string.IsNullOrEmpty(_dto.CF))
+                    {
+                        <GcRigaDettaglio Label="CF" Valore="@_dto.CF" IsMono />
+                    }
+                    @if (!string.IsNullOrEmpty(_dto.PIVA))
+                    {
+                        <GcRigaDettaglio Label="P.IVA" Valore="@_dto.PIVA" IsMono />
+                    }
+                    @if (!_dto.PersonaGiuridica)
+                    {
+                        @if (!string.IsNullOrEmpty(_dto.NatoA))
+                        {
+                            <GcRigaDettaglio Label="Nato/a a" Valore="@_dto.NatoA" />
+                        }
+                        @if (_dto.NatoIl.HasValue)
+                        {
+                            <GcRigaDettaglio Label="Data di nascita" Valore="@_dto.NatoIl.Value.ToString("dd/MM/yyyy")" />
+                        }
+                    }
+                    @if (!string.IsNullOrEmpty(_dto.PEC))
+                    {
+                        <GcRigaDettaglio Label="PEC" Valore="@_dto.PEC" />
+                    }
+                    @if (!string.IsNullOrEmpty(_dto.Titolo))
+                    {
+                        <GcRigaDettaglio Label="Titolo" Valore="@_dto.Titolo" />
+                    }
+                    @if (!string.IsNullOrEmpty(_dto.Ordine))
+                    {
+                        <GcRigaDettaglio Label="Ordine / Albo">
+                            @_dto.Ordine@(string.IsNullOrEmpty(_dto.NumAlbo) ? "" : $" n. {_dto.NumAlbo}")
+                        </GcRigaDettaglio>
+                    }
+                    @if (!string.IsNullOrEmpty(_dto.Note))
+                    {
+                        <GcRigaDettaglio Label="Note" Valore="@_dto.Note" IsNote />
+                    }
+                    @if (string.IsNullOrEmpty(_dto.CF) && string.IsNullOrEmpty(_dto.PIVA) &&
+                         string.IsNullOrEmpty(_dto.NatoA) && !_dto.NatoIl.HasValue &&
+                         string.IsNullOrEmpty(_dto.PEC) && string.IsNullOrEmpty(_dto.Titolo) &&
+                         string.IsNullOrEmpty(_dto.Note))
+                    {
+                        <span class="hub-vuoto">Nessun dato aggiuntivo</span>
+                    }
+                </GcHubCard>
+
+                @* Card: Pagamenti *@
+                <GcHubCard Titolo="Pagamenti">
+                    @if (!string.IsNullOrEmpty(_dto.IBAN))
+                    {
+                        <GcRigaDettaglio Label="IBAN" Valore="@_dto.IBAN" IsMono />
+                    }
+                    else
+                    {
+                        <span class="hub-vuoto">Nessun dato</span>
+                    }
+                </GcHubCard>
+
+            </Dati>
+        </GcHubColonne>
+
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private AnagraficaDto?                    _dto        = null;
+    private AnagraficaFiliDto?                _fili       = null;
+    private IReadOnlyList<IndirizzoDto>       _indirizzi  = [];
+    private IReadOnlyList<AnagraficaAccountDto> _account  = [];
+
+    private bool _caricamento    = true;
+    private bool _nonTrovata     = false;
+    private bool _puoVendita;
+    private bool _puoFatturazione;
+    private bool _puoOperatori;
+
+    private string?             _primoTipo       = null;
+    private IReadOnlyList<string> _tipiDescrizioni = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _puoVendita      = Op.PuoLeggere("vendita");
+        _puoFatturazione = Op.PuoLeggere("fatturazione");
+        _puoOperatori    = Op.PuoLeggere("operatori");
+
+        try
+        {
+            _dto = await Svc.GetAsync(Id);
+            if (_dto is null) { _nonTrovata = true; return; }
+            AppStatus.SetTitolo(_dto.Denominazione);
+
+            _tipiDescrizioni = _dto.Tipi.Select(t => t.Descrizione).ToList();
+            _primoTipo       = _tipiDescrizioni.FirstOrDefault();
+
+            var taskFili      = (_puoVendita || _puoFatturazione)
+                                    ? Svc.FiliAsync(Id)
+                                    : Task.FromResult<AnagraficaFiliDto?>(null);
+            var taskIndirizzi = Svc.IndirizziAsync(Id);
+            var taskAccount   = _puoOperatori
+                                    ? Svc.AccountAsync(Id)
+                                    : Task.FromResult<IReadOnlyList<AnagraficaAccountDto>>([]);
+
+            await Task.WhenAll(taskFili, taskIndirizzi, taskAccount);
+
+            _fili      = await taskFili;
+            _indirizzi = await taskIndirizzi;
+            _account   = await taskAccount;
+        }
+        catch
+        {
+            // DbExecutor ha già notificato IAppStatus.Error → StatusBar mostra l'errore
+        }
+        finally
+        {
+            _caricamento = false;
+        }
+    }
+
+    private async Task ToggleAttivoAsync()
+    {
+        if (_dto is null) return;
+        _dto.Attivo = !_dto.Attivo;
+        StateHasChanged();
+        try
+        {
+            await Svc.SetAttivoAsync(Id, _dto.Attivo);
+        }
+        catch
+        {
+            _dto.Attivo = !_dto.Attivo;
+            StateHasChanged();
+        }
+    }
+}

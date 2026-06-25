@@ -1,0 +1,211 @@
+/* ── Hamburger / toggler ─────────────────────────────────────────────────── */
+
+.navbar-toggler {
+    appearance:     none;
+    cursor:         pointer;
+    width:          3.5rem;
+    height:         2.5rem;
+    color:          var(--sidebar-text);
+    position:       absolute;
+    top:            0.5rem;
+    right:          1rem;
+    border:         1px solid color-mix(in srgb, var(--sidebar-text) 30%, transparent);
+    background:     url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255%2C255%2C255%2C0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e")
+                    no-repeat center/1.75rem color-mix(in srgb, var(--sidebar-text) 10%, transparent);
+}
+
+.navbar-toggler:checked {
+    background-color: color-mix(in srgb, var(--sidebar-text) 30%, transparent);
+}
+
+/* ── Header sidebar (logo / brand) ──────────────────────────────────────── */
+
+.top-row {
+    min-height:       3.5rem;
+    background-color: color-mix(in srgb, var(--sidebar-bg) 70%, black);
+    display:          flex;
+    align-items:      center;
+}
+
+.navbar-brand {
+    font-size:       1.05rem;
+    color:           var(--sidebar-text) !important;
+    text-decoration: none;
+    display:         flex;
+    align-items:     center;
+}
+.navbar-brand:hover { color: var(--sidebar-active-text) !important; }
+
+/* ── Wrapper scrollabile ─────────────────────────────────────────────────── */
+
+.nav-scrollable { display: none; }
+.navbar-toggler:checked ~ .nav-scrollable { display: block; }
+
+@media (min-width: 641px) {
+    .navbar-toggler { display: none; }
+    .nav-scrollable {
+        display:    block;
+        height:     calc(100vh - 3.5rem);
+        overflow-y: auto;
+    }
+}
+
+/* ── Radice del menu ─────────────────────────────────────────────────────── */
+
+.nav-menu-root {
+    padding: 0.5rem 0 1rem;
+}
+
+/* ── NavLink condiviso (in .nav-foglia e .nav-figlia) ─────────────────────
+   ::deep è necessario perché NavLink è un componente Blazor e la sua <a>
+   vive fuori dal boundary CSS di questo componente.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.nav-menu-root ::deep .nav-link {
+    color:           var(--sidebar-text);
+    background:      none;
+    border:          none;
+    border-radius:   4px;
+    height:          3rem;
+    display:         flex;
+    align-items:     center;
+    line-height:     3rem;
+    width:           100%;
+    text-decoration: none;
+    font-size:       0.9rem;
+    padding:         0 1rem 0 0;
+    transition:      background-color .15s, color .15s;
+}
+
+.nav-menu-root ::deep a.active {
+    background-color: var(--sidebar-active-bg);
+    color:            var(--sidebar-active-text);
+}
+
+.nav-menu-root ::deep .nav-link:hover:not(.active) {
+    background-color: color-mix(in srgb, var(--sidebar-active-bg) 18%, transparent);
+    color:            var(--sidebar-text);
+}
+
+.nav-menu-root ::deep .nav-link i.bi {
+    font-size:      1.05rem;
+    margin-right:   0.55rem;
+    flex-shrink:    0;
+    vertical-align: -0.15em;
+}
+
+/* ── Macro-voce FOGLIA pronta (senza figlie, naviga) ────────────────────── */
+
+.nav-foglia {
+    padding: 0.15rem 1rem;
+}
+
+/* ── Macro-voce ACCORDION pronta (con figlie, espande/collassa) ──────────── */
+
+.nav-macro {
+    display:        flex;
+    align-items:    center;
+    width:          100%;
+    height:         2.75rem;
+    padding:        0 1rem;
+    margin:         0.15rem 0;
+    background:     none;
+    border:         none;
+    cursor:         pointer;
+    color:          var(--sidebar-text);
+    font-size:      0.75rem;
+    font-weight:    700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    opacity:        .65;
+    border-radius:  4px;
+    transition:     opacity .15s;
+    text-align:     left;
+    user-select:    none;
+}
+
+.nav-macro:hover { opacity: 1; }
+
+.nav-macro i.bi {
+    font-size:      1.0rem;
+    margin-right:   0.55rem;
+    flex-shrink:    0;
+    vertical-align: -0.15em;
+}
+
+.nav-macro__label {
+    flex:       1;
+    text-align: left;
+}
+
+.nav-macro__chevron {
+    font-size:   0.7rem;
+    opacity:     .7;
+    flex-shrink: 0;
+}
+
+/* ── Contenitore figlie aperto ───────────────────────────────────────────── */
+
+.nav-figlie {
+    padding-bottom: 0.25rem;
+}
+
+/* ── Figlia navigabile (pronta) ──────────────────────────────────────────── */
+
+.nav-figlia {
+    padding: 0.1rem 1rem 0.1rem 1.75rem;
+}
+
+/* ── Voci NON PRONTE: grige, non cliccabili ──────────────────────────────── */
+
+.nav-item--non-pronta {
+    display:        flex;
+    align-items:    center;
+    height:         3rem;
+    padding:        0 1rem;
+    margin:         0.15rem 0;
+    cursor:         default;
+    opacity:        0.42;
+    user-select:    none;
+    border-radius:  4px;
+    pointer-events: none;
+}
+
+.nav-figlia--non-pronta {
+    display:        flex;
+    align-items:    center;
+    height:         3rem;
+    padding:        0 1rem 0 1.75rem;
+    cursor:         default;
+    opacity:        0.42;
+    user-select:    none;
+    border-radius:  4px;
+    pointer-events: none;
+}
+
+.nav-item--non-pronta  .nav-link-icon,
+.nav-figlia--non-pronta .nav-link-icon {
+    font-size:      1.05rem;
+    margin-right:   0.55rem;
+    flex-shrink:    0;
+    color:          var(--sidebar-text);
+    vertical-align: -0.15em;
+}
+
+.nav-item--non-pronta  .nav-link-label,
+.nav-figlia--non-pronta .nav-link-label {
+    flex:          1;
+    color:         var(--sidebar-text);
+    font-size:     0.9rem;
+    white-space:   nowrap;
+    overflow:      hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-arrivo-lock {
+    font-size:   0.65rem;
+    opacity:     0.8;
+    color:       var(--sidebar-text);
+    flex-shrink: 0;
+    margin-left: 0.25rem;
+}

@@ -1,0 +1,45 @@
+.gc-power {
+    width:         28px;
+    height:        28px;
+    min-width:     28px;
+    border-radius: 50%;
+    border:        none;
+    cursor:        pointer;
+    display:       flex;
+    align-items:   center;
+    justify-content: center;
+    padding:       0;
+    transition:    background 0.15s, box-shadow 0.15s, color 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-power { transition: none; }
+}
+
+/* Acceso: verde con alone */
+.gc-power.acceso {
+    background:  var(--success-bg);
+    color:       var(--success-text);
+    box-shadow:  0 0 0 3px color-mix(in srgb, var(--success-bg) 60%, transparent);
+}
+
+/* Spento: grigio neutro, nessun alone */
+.gc-power.spento {
+    background: var(--border);
+    color:      var(--text-soft);
+    box-shadow: none;
+}
+
+/* Hover acceso → feedback sottile: rimane verde, alone svanisce */
+.gc-power.acceso:hover {
+    background: var(--success-bg);
+    color:      var(--success-text);
+    box-shadow: none;
+    opacity:    0.8;
+}
+
+/* Hover spento → hint che un click attiverà */
+.gc-power.spento:hover {
+    background: var(--success-bg);
+    color:      var(--success-text);
+}

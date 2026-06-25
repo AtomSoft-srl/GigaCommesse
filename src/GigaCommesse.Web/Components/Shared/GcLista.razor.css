@@ -1,0 +1,124 @@
+/* ═══════════════════════════════════════════════════════
+   GcLista — contenitore lista generica a CSS grid
+   Nessun colore hardcoded: tutto via token del DS.
+   Usa ::deep per attraversare i confini di scope CSS
+   verso HeaderTemplate / RigaTemplate / AzioniRiga.
+═══════════════════════════════════════════════════════ */
+
+.gc-lista {
+    background:    var(--surface);
+    border:        1px solid var(--border);
+    border-radius: 8px;
+    overflow:      hidden;
+}
+
+/* ── Header ───────────────────────────────────────── */
+
+.gc-lista__header {
+    display:               grid;
+    grid-template-columns: var(--gc-cols) var(--gc-azioni, 9rem);
+    background:            var(--surface-hover);
+    border-bottom:         2px solid var(--border);
+}
+
+/* Le celle header arrivano dal caller (HeaderTemplate) → ::deep */
+.gc-lista__header ::deep .gc-lista__header-cella {
+    padding:        0.5rem 0.75rem;
+    font-size:      0.69rem;
+    font-weight:    700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color:          var(--text-soft);
+    white-space:    nowrap;
+}
+
+.gc-lista__azioni-h {
+    min-width: 7rem;
+}
+
+/* ── Righe ────────────────────────────────────────── */
+
+.gc-lista__riga {
+    display:               grid;
+    grid-template-columns: var(--gc-cols) var(--gc-azioni, 9rem);
+    position:              relative;
+    border-bottom:         1px solid var(--border);
+    transition:            background 0.12s;
+}
+
+.gc-lista__riga:last-child {
+    border-bottom: none;
+}
+
+/* Barra accent sinistra — gradiente solar → accent del tema */
+.gc-lista__riga::before {
+    content:         '';
+    position:        absolute;
+    inset-block:     0;
+    left:            0;
+    width:           3px;
+    background:      linear-gradient(180deg, #E0922B, var(--accent));
+    opacity:         0;
+    transition:      opacity 0.12s;
+    pointer-events:  none;
+    z-index:         1;
+}
+
+.gc-lista__riga:hover {
+    background: var(--surface-hover);
+}
+
+.gc-lista__riga:hover::before {
+    opacity: 1;
+}
+
+/* Riga disattivata — smorza tutto uniformemente */
+.gc-lista__riga.inattiva {
+    opacity: 0.52;
+}
+
+/* Avatar grayscale nelle righe inattive */
+.gc-lista__riga.inattiva ::deep .gc-avatar {
+    filter: grayscale(1);
+}
+
+/* Icone contatto compaiono al hover della riga */
+.gc-lista__riga:hover ::deep .gc-contatti__icona {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-lista__riga,
+    .gc-lista__riga::before {
+        transition: none;
+    }
+}
+
+/* ── Celle ─────────────────────────────────────────── */
+
+/* Le celle dati arrivano da RigaTemplate (caller) → ::deep */
+.gc-lista__riga ::deep .gc-lista__cella {
+    display:   flex;
+    align-items: center;
+    min-width: 0;       /* consente alla colonna fr di restringersi */
+    overflow:  hidden;  /* ferma il contenuto al bordo della colonna */
+}
+
+/* Densità: arioso (default) */
+.gc-lista.arioso .gc-lista__riga ::deep .gc-lista__cella {
+    padding: 0.75rem 0.75rem;
+}
+
+/* Densità: denso */
+.gc-lista.denso .gc-lista__riga ::deep .gc-lista__cella {
+    padding: 0.4rem 0.75rem;
+}
+
+/* Cella azioni (renderizzata da GcLista, non dal caller) */
+.gc-lista__azioni-cella {
+    display:         flex;
+    align-items:     center;
+    gap:             0.375rem;
+    justify-content: flex-end;
+    padding:         0 0.875rem;
+}

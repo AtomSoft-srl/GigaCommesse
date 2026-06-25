@@ -1,0 +1,54 @@
+/* ── Griglia bottoni palette ─────────────────────────────────────────────── */
+
+.gc-palette-griglia {
+    display:               grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:                   0.5rem;
+}
+
+.gc-palette-btn {
+    display:        flex;
+    flex-direction: column;
+    align-items:    center;
+    gap:            0.4rem;
+    padding:        0.625rem 0.5rem;
+    border:         2px solid var(--border);
+    border-radius:  8px;
+    background:     var(--surface);
+    cursor:         pointer;
+    transition:     border-color 0.12s, box-shadow 0.12s;
+}
+
+.gc-palette-btn:hover { border-color: var(--accent); }
+
+.gc-palette-btn--attivo {
+    border-color: var(--accent);
+    box-shadow:   0 0 0 2px var(--accent-soft);
+}
+
+.gc-palette-btn__label {
+    font-size:   0.75rem;
+    font-weight: 600;
+    color:       var(--text);
+}
+
+/* ── Swatch anteprima per ogni tema ──────────────────────────────────────── */
+
+.gc-palette-swatch {
+    width:         48px;
+    height:        28px;
+    border-radius: 5px;
+    display:       block;
+    border:        1px solid rgba(0,0,0,0.1);
+}
+
+.gc-palette-swatch--avorio  { background: linear-gradient(135deg, #F5F0E8 0%, #3B855E 100%); }
+.gc-palette-swatch--notte   { background: linear-gradient(135deg, #1A1D23 0%, #5BAA78 100%); }
+.gc-palette-swatch--ambra   { background: linear-gradient(135deg, #FDF6E3 0%, #D4860A 100%); }
+.gc-palette-swatch--mare    { background: linear-gradient(135deg, #EDF4FC 0%, #2E6DA4 100%); }
+.gc-palette-swatch--foresta { background: linear-gradient(135deg, #EEF4ED 0%, #2A6344 100%); }
+.gc-palette-swatch--ardesia { background: linear-gradient(135deg, #2C3040 0%, #5BAA78 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-palette-btn { transition: none; }
+}

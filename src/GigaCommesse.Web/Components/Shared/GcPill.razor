@@ -1,0 +1,29 @@
+<span class="gc-pill">
+    <span class="gc-pill__dot" style="background: @_colore" aria-hidden="true"></span>
+    @Categoria
+</span>
+
+@code {
+    [Parameter] public string Categoria { get; set; } = "";
+
+    private string _colore = "#888888";
+
+    protected override void OnParametersSet()
+    {
+        _colore = ColorePerCategoria(Categoria.Trim().ToLowerInvariant());
+    }
+
+    private static string ColorePerCategoria(string cat) => cat switch
+    {
+        "cliente"        => "#3B855E",
+        "fornitore"      => "#3C6E9E",
+        "banca"          => "#7A5BA8",
+        "professionista" => "#C08327",
+        "collaboratore"  => "#4A8C8C",
+        "agente"         => "#B5638A",
+        "libera"         => "#888880",
+        "minima"         => "#BA7517",
+        "bloccata"       => "#5F5E5A",
+        _                => "#888888",
+    };
+}

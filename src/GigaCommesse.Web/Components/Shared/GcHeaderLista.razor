@@ -1,0 +1,14 @@
+<div class="gc-hl">
+    <div class="gc-hl__titolo">
+        <h2 class="mb-0">@Titolo</h2>
+    </div>
+    @if (Azione is not null)
+    {
+        <div class="gc-hl__azione">@Azione</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string          Titolo  { get; set; } = "";
+    [Parameter]                 public RenderFragment? Azione  { get; set; }
+}

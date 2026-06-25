@@ -1,0 +1,219 @@
+@using System.IO
+@inject DocumentoStorageService StorageSvc
+@inject ImpostazioneService     ImpSvc
+
+<div class="gc-ap">
+
+    @* ── Anteprima asset corrente ──────────────────────────────── *@
+    <div class="gc-ap__preview-riga">
+        @if (!string.IsNullOrWhiteSpace(ValoreCorrente) && EsUrl(ValoreCorrente))
+        {
+            <img src="@ValoreCorrente" alt="@Etichetta"
+                 class="gc-ap__img-corrente" />
+        }
+        else if (!string.IsNullOrWhiteSpace(ValoreCorrente))
+        {
+            <span class="gc-ap__testo-corrente">@NomeFile(ValoreCorrente)</span>
+        }
+        else
+        {
+            <div class="gc-ap__placeholder">
+                <i class="bi bi-image" aria-hidden="true"></i>
+                <span>Nessun asset</span>
+            </div>
+        }
+        <button type="button"
+                class="gc-ap__btn-modifica"
+                @onclick="TogglePannelloAsync"
+                title="@(_pannelloAperto ? "Chiudi" : $"Modifica {Etichetta}")">
+            <i class="bi @(_pannelloAperto ? "bi-x-lg" : "bi-pencil")" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    @* ── Pannello inline (apre su matita) ─────────────────────── *@
+    @if (_pannelloAperto)
+    {
+        <div class="gc-ap__pannello">
+
+            @* Sezione: carica nuovo file *@
+            <div class="gc-ap__sezione">
+                <span class="gc-ap__sezione-lbl">Carica nuovo</span>
+                <InputFile OnChange="OnFileChangeAsync"
+                           class="gc-ap__input-file"
+                           disabled="@(_upload == UploadStato.InCorso)" />
+                @if (_upload == UploadStato.InCorso)
+                {
+                    <span class="gc-ap__info gc-ap__info--muted">Caricamento in corso…</span>
+                }
+                else if (_upload == UploadStato.Errore)
+                {
+                    <span class="gc-ap__info gc-ap__info--errore">@_erroreMsg</span>
+                }
+            </div>
+
+            @* Sezione: galleria asset già caricati *@
+            <div class="gc-ap__sezione">
+                <span class="gc-ap__sezione-lbl">Asset disponibili</span>
+                @if (_caricaGalleria)
+                {
+                    <p class="gc-ap__vuoto">Caricamento…</p>
+                }
+                else if (_galleria.Count == 0)
+                {
+                    <p class="gc-ap__vuoto">Nessun asset caricato, caricane uno.</p>
+                }
+                else
+                {
+                    <div class="gc-ap__galleria">
+                        @foreach (var url in _galleria)
+                        {
+                            var isAttivo = url == _selezionato;
+                            <button type="button"
+                                    class="gc-ap__thumb @(isAttivo ? "gc-ap__thumb--attivo" : "")"
+                                    @onclick="() => Seleziona(url)"
+                                    title="@NomeFile(url)">
+                                @if (EsUrl(url))
+                                {
+                                    <img src="@url" alt="@NomeFile(url)" />
+                                }
+                                else
+                                {
+                                    <span class="gc-ap__thumb-nome">@NomeFile(url)</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            @* Azioni *@
+            <div class="gc-ap__azioni">
+                <button type="button" class="btn btn-primary btn-sm"
+                        disabled="@(_selezionato is null)"
+                        @onclick="ConfermaAssegnaAsync">
+                    Assegna
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        @onclick="TogglePannelloAsync">
+                    Annulla
+                </button>
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    // ── Parametri ────────────────────────────────────────────────
+    [Parameter, EditorRequired] public string             Chiave         { get; set; } = "";
+    [Parameter, EditorRequired] public string             Etichetta      { get; set; } = "";
+    [Parameter]                 public string?            ValoreCorrente { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnCambio   { get; set; }
+
+    // Tassonomia storage: dove salvare/listare questo asset.
+    [Parameter, EditorRequired] public StorageAmbito  Ambito       { get; set; }
+    [Parameter, EditorRequired] public StorageDominio Dominio      { get; set; }
+    [Parameter]                 public int?           AnagraficaId { get; set; } // richiesto se Ambito=Personale
+    [Parameter]                 public int?           EntitaId     { get; set; } // articolo/commessa per i domini-entita
+
+    // ── Stato interno ────────────────────────────────────────────
+    private bool         _pannelloAperto = false;
+    private List<string> _galleria       = [];
+    private string?      _selezionato;
+    private bool         _caricaGalleria = false;
+    private UploadStato  _upload         = UploadStato.Idle;
+    private string?      _erroreMsg;
+
+    private enum UploadStato { Idle, InCorso, Errore }
+
+    // ── Logica ───────────────────────────────────────────────────
+
+    private async Task TogglePannelloAsync()
+    {
+        _pannelloAperto = !_pannelloAperto;
+        if (_pannelloAperto) await CaricaGalleriaAsync();
+    }
+
+    private async Task CaricaGalleriaAsync()
+    {
+        _caricaGalleria = true;
+        try
+        {
+            var lista = await StorageSvc.ListaAssetAsync(Ambito, Dominio, AnagraficaId, EntitaId);
+            _galleria = lista.ToList();
+            // Pre-seleziona il valore corrente se già presente in galleria
+            if (!string.IsNullOrWhiteSpace(ValoreCorrente) && _galleria.Contains(ValoreCorrente))
+                _selezionato = ValoreCorrente;
+        }
+        catch { _galleria = []; }
+        finally { _caricaGalleria = false; }
+    }
+
+    private async Task OnFileChangeAsync(InputFileChangeEventArgs e)
+    {
+        _upload    = UploadStato.InCorso;
+        _erroreMsg = null;
+        StateHasChanged();
+
+        try
+        {
+            var file     = e.File;
+            var maxMb    = int.TryParse(
+                               await ImpSvc.GetValorePiattaformaAsync("storage.max_mb"), out var mb) ? mb : 10;
+            var maxBytes = (long)maxMb * 1024 * 1024;
+
+            await using var stream = file.OpenReadStream(maxAllowedSize: maxBytes);
+            using  var ms     = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            var esito = await StorageSvc.SalvaAsync(new StorageRichiesta
+            {
+                Contenuto     = ms.ToArray(),
+                NomeOriginale = file.Name,
+                TipoDoc       = "asset",
+                Ambito        = Ambito,
+                Dominio       = Dominio,
+                AnagraficaId  = AnagraficaId,
+                EntitaId      = EntitaId,
+            });
+
+            if (esito.Ok)
+            {
+                var url = esito.Url ?? esito.PercorsoRelativo ?? file.Name;
+                if (!_galleria.Contains(url)) _galleria.Add(url);
+                _selezionato = url;
+                _upload      = UploadStato.Idle;
+            }
+            else
+            {
+                _erroreMsg = esito.Messaggio;
+                _upload    = UploadStato.Errore;
+            }
+        }
+        catch (Exception ex)
+        {
+            _erroreMsg = $"Errore: {ex.Message}";
+            _upload    = UploadStato.Errore;
+        }
+    }
+
+    private void Seleziona(string url) => _selezionato = url;
+
+    private async Task ConfermaAssegnaAsync()
+    {
+        if (_selezionato is null) return;
+        await OnCambio.InvokeAsync(_selezionato);
+        _pannelloAperto = false;
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────
+
+    private static bool EsUrl(string v) =>
+        v.StartsWith("http://",  StringComparison.OrdinalIgnoreCase) ||
+        v.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+        v.StartsWith('/');
+
+    private static string NomeFile(string url) =>
+        url.Contains('/') ? url.Split('/').Last() : url;
+}

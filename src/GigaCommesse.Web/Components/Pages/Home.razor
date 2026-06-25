@@ -1,0 +1,38 @@
+@page "/"
+@rendermode InteractiveServer
+@inject MenuService       MenuSvc
+@inject ICurrentOperatore Op
+
+<PageTitle>Home — GigaCommesse</PageTitle>
+
+<h2 class="home-titolo">Dashboard</h2>
+
+@if (_voci is null)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else
+{
+    <GcGrigliaCard Voci="@_voci" />
+}
+
+@code {
+    private IReadOnlyList<VoceMenuDto>? _voci;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Op.OperatoreId <= 0) { _voci = []; return; }
+        try
+        {
+            var tutte = await MenuSvc.PerOperatoreAsync(Op.OperatoreId);
+            // Livello 0: esclude la Home stessa (Rotta="/") e voce null-codice
+            _voci = tutte
+                .Where(v => v.ParentId is null && v.Rotta != "/")
+                .ToList();
+        }
+        catch
+        {
+            _voci = [];
+        }
+    }
+}

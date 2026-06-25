@@ -1,0 +1,100 @@
+@page "/impostazioni/area/{Codice}"
+@attribute [Authorize(Policy = "impostazioni:R")]
+@rendermode InteractiveServer
+@using GigaCommesse.Domain.Dtos
+@inject ImpostazioneService ImpSvc
+@inject ICurrentOperatore   Op
+@inject IAppStatus          AppStatus
+@inject IJSRuntime          JS
+
+<PageTitle>@(_area?.Nome ?? "Impostazioni") — GigaCommesse</PageTitle>
+
+<p><a href="/impostazioni">← Tutte le aree</a></p>
+
+@if (_area is null)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else
+{
+    <h2 class="mb-3">@_area.Nome</h2>
+
+    @if (_area.Tipo == "parametri")
+    {
+        @foreach (var k in _chiavi)
+        {
+            var chiave = k;
+            <GcCampo Label="@(chiave.Descrizione ?? chiave.Chiave)">
+                <Aiuto>@OrigineLabel(chiave.Origine)</Aiuto>
+                <ChildContent>
+                    <div style="display:flex; align-items:center; gap:.5rem;">
+                        @if (chiave.Forzatura == "bloccata")
+                        {
+                            <span>@(chiave.Valore ?? "—")</span>
+                        }
+                        else if (chiave.TipoValore == "number")
+                        {
+                            <input type="number" value="@chiave.Valore"
+                                   @onchange="@(async e => await SalvaAsync(chiave, e.Value?.ToString() ?? string.Empty))" />
+                        }
+                        else
+                        {
+                            <input type="text" value="@chiave.Valore"
+                                   @onchange="@(async e => await SalvaAsync(chiave, e.Value?.ToString() ?? string.Empty))" />
+                        }
+                        <GcPill Categoria="@(chiave.Forzatura ?? "libera")" />
+                    </div>
+                </ChildContent>
+            </GcCampo>
+        }
+    }
+    else
+    {
+        <p>Gestione <strong>@_area.Nome</strong> (entità <code>@_area.TabellaEntita</code>).
+           La lista di gestione arriverà col modulo dedicato.</p>
+    }
+}
+
+@code {
+    [Parameter] public string Codice { get; set; } = "";
+
+    private AreaImpostazioneDto?           _area;
+    private IReadOnlyList<ImpostazioneDto> _chiavi = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var aree = await ImpSvc.AreeAsync();
+            _area = aree.FirstOrDefault(a => a.Codice == Codice);
+
+            AppStatus.SetTitolo(_area?.Nome ?? "Impostazioni");
+
+            if (_area is { Tipo: "parametri" })
+                _chiavi = await ImpSvc.ListaAsync(areaImpostazioneId: _area.AreaImpostazioneId);
+        }
+        catch { }
+    }
+
+    private async Task SalvaAsync(ImpostazioneDto k, string nuovo)
+    {
+        try
+        {
+            await ImpSvc.SetValoreAsync(k.Chiave, nuovo, Op.OperatoreId, k.Forzatura);
+            k.Valore = nuovo;
+            if (k.Chiave == "tema.default")
+                await JS.InvokeVoidAsync("GigaTheme.set", nuovo);
+            AppStatus.Success("Salvato");
+        }
+        catch { /* DbExecutor mostra già l'errore via StatusBar */ }
+    }
+
+    private static string OrigineLabel(string? o) => o switch
+    {
+        "piattaforma" => "ereditato dalla piattaforma",
+        "tenant"      => "definito a livello azienda",
+        "operatore"   => "definito qui",
+        "default"     => "valore predefinito",
+        _             => ""
+    };
+}

@@ -1,0 +1,202 @@
+@page "/anagrafiche/new"
+@page "/anagrafiche/{Id:int}/modifica"
+@rendermode InteractiveServer
+@inject AnagraficaService    Svc
+@inject NavigationManager    Nav
+
+<PageTitle>@(IsNew ? "Nuova anagrafica" : dto.Denominazione) — GigaCommesse</PageTitle>
+
+@if (nonTrovata)
+{
+    <div class="alert alert-ds-warning">Anagrafica non trovata.</div>
+    <a href="/anagrafiche" class="btn btn-outline-secondary">← Lista</a>
+}
+else
+{
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="@_hrefAnnulla" class="btn btn-outline-secondary btn-sm">← @(IsNew ? "Lista" : "Torna all'hub")</a>
+        <h2 class="mb-0">@(IsNew ? "Nuova anagrafica" : dto.Denominazione)</h2>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-8">
+                    <label class="form-label">Denominazione *</label>
+                    <input class="form-control" @bind="dto.Denominazione" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end pb-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="chkPG"
+                               @bind="dto.PersonaGiuridica" />
+                        <label class="form-check-label" for="chkPG">Persona giuridica</label>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Codice fiscale</label>
+                    <input class="form-control" maxlength="16" @bind="dto.CF" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">P.IVA</label>
+                    <input class="form-control" maxlength="20" @bind="dto.PIVA" />
+                </div>
+
+                @if (!dto.PersonaGiuridica)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label">Nato/a a</label>
+                        <ComuneAutocomplete SoloNome="true" @bind-Valore="dto.NatoA" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Data di nascita</label>
+                        <input class="form-control" type="date" @bind="dto.NatoIl" />
+                    </div>
+                }
+
+                <div class="col-md-6">
+                    <label class="form-label">Indirizzo (via / civico)</label>
+                    <input class="form-control" @bind="dto.Indirizzo" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Comune</label>
+                    <ComuneAutocomplete @bind-ComuneId="dto.ComuneId"
+                                        @bind-Comune="dto.Comune"
+                                        @bind-Prov="dto.Prov"
+                                        @bind-Cap="dto.Cap" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">CAP</label>
+                    <input class="form-control" maxlength="5" @bind="dto.Cap" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Prov</label>
+                    <input class="form-control" maxlength="2" @bind="dto.Prov" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Telefono</label>
+                    <input class="form-control" @bind="dto.Telefono" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" type="email" @bind="dto.Email" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">PEC</label>
+                    <input class="form-control" type="email" @bind="dto.PEC" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">IBAN</label>
+                    <input class="form-control" maxlength="34" @bind="dto.IBAN" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Titolo</label>
+                    <input class="form-control" @bind="dto.Titolo" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ordine professionale</label>
+                    <input class="form-control" @bind="dto.Ordine" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">N° Albo</label>
+                    <input class="form-control" @bind="dto.NumAlbo" />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Note</label>
+                    <textarea class="form-control" rows="3" @bind="dto.Note"></textarea>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Tipi</label>
+                    <div class="d-flex flex-wrap gap-3 mt-1">
+                        @foreach (var t in tuttiTipi)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       id="tipo_@t.TipoAnagId"
+                                       checked="@tipiSelezionati.Contains(t.TipoAnagId)"
+                                       @onchange="e => ToggleTipo(t.TipoAnagId, (bool)e.Value!)" />
+                                <label class="form-check-label" for="tipo_@t.TipoAnagId">
+                                    @t.Descrizione
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary" @onclick="SalvaAsync">Salva</button>
+                <a class="btn btn-outline-secondary" href="@_hrefAnnulla">Annulla</a>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private AnagraficaDto           dto            = new();
+    private List<TipoAnagraficaDto> tuttiTipi      = [];
+    private HashSet<byte>           tipiSelezionati = [];
+    private bool                    nonTrovata;
+
+    private bool   IsNew       => Id is null;
+    private string _hrefAnnulla => IsNew ? "/anagrafiche" : $"/anagrafiche/{Id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        tuttiTipi = [.. await Svc.ListaTipiAsync()];
+
+        if (!IsNew)
+        {
+            try
+            {
+                var loaded = await Svc.GetAsync(Id!.Value);
+                if (loaded is null) { nonTrovata = true; return; }
+                dto             = loaded;
+                tipiSelezionati = [.. dto.Tipi.Select(t => t.TipoAnagId)];
+            }
+            catch
+            {
+                // DbExecutor ha già notificato IAppStatus.Error → StatusBar mostra l'errore
+            }
+        }
+    }
+
+    private void ToggleTipo(byte id, bool selezionato)
+    {
+        if (selezionato) tipiSelezionati.Add(id);
+        else             tipiSelezionati.Remove(id);
+    }
+
+    private async Task SalvaAsync()
+    {
+        dto.Tipi = tuttiTipi
+            .Where(t => tipiSelezionati.Contains(t.TipoAnagId))
+            .ToList();
+
+        try
+        {
+            if (IsNew)
+            {
+                var newId = await Svc.CreaAsync(dto);
+                Nav.NavigateTo($"/anagrafiche/{newId}");
+            }
+            else
+            {
+                await Svc.AggiornaAsync(dto);
+                Nav.NavigateTo($"/anagrafiche/{Id}");
+            }
+        }
+        catch
+        {
+            // StatusBar mostra l'errore
+        }
+    }
+}

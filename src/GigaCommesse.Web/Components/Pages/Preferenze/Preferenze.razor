@@ -1,0 +1,85 @@
+@page "/preferenze"
+@rendermode InteractiveServer
+@inject ICurrentOperatore Op
+@inject PreferenzaService  PrefSvc
+@inject TemaService        TemaService
+@inject IJSRuntime         JS
+
+<PageTitle>Preferenze — GigaCommesse</PageTitle>
+
+<div class="pref-page">
+
+    <GcHeaderLista Titolo="Preferenze" />
+
+    <div class="pref-sezioni">
+
+        @* ── Aspetto ──────────────────────────────────────── *@
+        <div class="pref-card">
+            <div class="pref-card__hdr">
+                <i class="bi bi-palette" aria-hidden="true"></i>
+                Aspetto
+            </div>
+            <div class="pref-card__corpo">
+                <div class="pref-campo">
+                    <label class="pref-campo__label">Tema personale</label>
+                    <p class="pref-campo__aiuto">
+                        Si applica <strong>solo a te</strong>. Il tema
+                        <strong>dell'applicazione</strong> (pagina di accesso e utenti senza preferenza)
+                        @if (Op.PuoScrivere("impostazioni"))
+                        {
+                            <span>si imposta in <a href="/impostazioni/sistema">Impostazioni › Sistema</a>.</span>
+                        }
+                        else
+                        {
+                            <span>è impostato dall'amministratore.</span>
+                        }
+                    </p>
+                    <GcPaletteInput ValoreCorrente="@_temaCorrente" OnCambio="SetTemaAsync" />
+                    @if (_salvato)
+                    {
+                        <span class="pref-ok">✓ Salvato</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    private string _temaCorrente = "";
+    private bool   _salvato      = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            int? opId = Op.OperatoreId > 0 ? Op.OperatoreId : null;
+            _temaCorrente = await TemaService.RisolviAsync(opId);
+        }
+        catch
+        {
+            _temaCorrente = "ardesia";
+        }
+    }
+
+    private async Task SetTemaAsync(string codice)
+    {
+        _temaCorrente = codice;
+        _salvato = false;
+
+        // Applica a caldo nel DOM e allinea localStorage
+        await JS.InvokeVoidAsync("GigaTheme.set", codice);
+
+        // Persiste nel DB via SP
+        if (Op.OperatoreId > 0)
+            await PrefSvc.SetAsync(Op.OperatoreId, "ui.tema", codice);
+
+        _salvato = true;
+        StateHasChanged();
+        await Task.Delay(1800);
+        _salvato = false;
+        StateHasChanged();
+    }
+}

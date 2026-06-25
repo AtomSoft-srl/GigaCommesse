@@ -1,0 +1,61 @@
+/* ── Griglia di card generata da VoceMenu ────────────────────────────────── */
+
+.gc-griglia-card {
+    display:               grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap:                   1rem;
+    max-width:             900px;
+}
+
+/* ── Card base ───────────────────────────────────────────────────────────── */
+
+.gc-card {
+    display:         flex;
+    flex-direction:  column;
+    align-items:     center;
+    justify-content: center;
+    gap:             .75rem;
+    padding:         1.75rem 1rem;
+    background-color: var(--surface);
+    border:          1px solid var(--border);
+    border-radius:   .75rem;
+    text-decoration: none;
+    color:           var(--text);
+    transition:      background-color .15s, border-color .15s, box-shadow .15s;
+}
+
+/* ── Card pronta (link, a colori) ────────────────────────────────────────── */
+
+a.gc-card:hover {
+    background-color: var(--surface-hover);
+    border-color:     var(--accent);
+    box-shadow:       0 2px 8px color-mix(in srgb, var(--accent) 15%, transparent);
+    color:            var(--text);
+    text-decoration:  none;
+}
+
+.gc-card__icona {
+    font-size:   2rem;
+    color:       var(--accent);
+    line-height: 1;
+}
+
+.gc-card__etichetta {
+    font-size:  .95rem;
+    font-weight: 600;
+    text-align: center;
+    color:      var(--text);
+}
+
+/* ── Card non pronta (grigia, non cliccabile) ────────────────────────────── */
+
+.gc-card--non-pronta {
+    opacity:        0.40;
+    cursor:         default;
+    pointer-events: none;
+    user-select:    none;
+}
+
+.gc-card--non-pronta .gc-card__icona {
+    color: var(--text-soft);
+}

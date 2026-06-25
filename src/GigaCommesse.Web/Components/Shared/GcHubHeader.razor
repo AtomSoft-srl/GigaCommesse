@@ -1,0 +1,89 @@
+<div class="gc-hub-header">
+
+    <div class="@ClassAvatar" aria-hidden="true">
+        @_iniziali
+    </div>
+
+    <div class="gc-hub-header__corpo">
+        <div class="gc-hub-header__nome">@Denominazione</div>
+
+        @if (Badges is not null)
+        {
+            <div class="gc-hub-header__badges">@Badges</div>
+        }
+
+        @SottoNome
+
+        <div class="gc-hub-header__contatti">
+            <GcContatti Email="@Email" Telefono="@Telefono" />
+        </div>
+    </div>
+
+    <div class="gc-hub-header__azioni">
+        @if (PuoToggle)
+        {
+            <GcTastoPower Attivo="@Attivo" OnToggle="OnToggle" />
+        }
+        @if (!string.IsNullOrEmpty(HrefModifica))
+        {
+            <a class="gc-hub-btn-modifica" href="@HrefModifica">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+                Modifica
+            </a>
+        }
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public string          Denominazione    { get; set; } = "";
+    [Parameter] public bool            PersonaGiuridica { get; set; }
+    [Parameter] public string?         Email            { get; set; }
+    [Parameter] public string?         Telefono         { get; set; }
+    [Parameter] public bool            Attivo           { get; set; }
+    [Parameter] public bool            PuoToggle        { get; set; }
+    [Parameter] public EventCallback   OnToggle         { get; set; }
+    [Parameter] public string?         HrefModifica     { get; set; }
+    [Parameter] public ColoreAvatar    ColoreAvatar     { get; set; } = ColoreAvatar.PerTipo;
+    [Parameter] public string?         ChiaveColore     { get; set; }
+    [Parameter] public RenderFragment? Badges           { get; set; }
+    [Parameter] public RenderFragment? SottoNome        { get; set; }
+
+    private string _iniziali = "?";
+
+    protected override void OnParametersSet()
+    {
+        _iniziali = CalcolaIniziali(Denominazione, PersonaGiuridica);
+    }
+
+    private string ClassAvatar =>
+        "gc-hub-header__avatar " + ColoreAvatar switch
+        {
+            ColoreAvatar.PerTipo =>
+                $"gc-hub-avatar--tipo-{(string.IsNullOrWhiteSpace(ChiaveColore) ? "default" : ChiaveColore.Trim().ToLowerInvariant())}",
+            ColoreAvatar.PerTemperatura =>
+                $"gc-hub-avatar--temp-{(string.IsNullOrWhiteSpace(ChiaveColore) ? "default" : ChiaveColore.Trim().ToLowerInvariant())}",
+            _ => "gc-hub-avatar--fisso",
+        };
+
+    private static string CalcolaIniziali(string den, bool pg)
+    {
+        if (string.IsNullOrWhiteSpace(den)) return "?";
+        if (!pg)
+        {
+            var parole = den.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parole.Length >= 2
+                ? $"{char.ToUpperInvariant(parole[0][0])}{char.ToUpperInvariant(parole[1][0])}"
+                : char.ToUpperInvariant(parole[0][0]).ToString();
+        }
+        var lettere = den.Where(char.IsLetter).Select(char.ToUpperInvariant).Take(2).ToArray();
+        return lettere.Length >= 2 ? new string(lettere)
+             : lettere.Length == 1 ? lettere[0].ToString()
+             : "?";
+    }
+}

@@ -1,0 +1,339 @@
+/* ═══════════════════════════════════════════════════════
+   LeadHub — hub pagina lead /lead/{id}
+═══════════════════════════════════════════════════════ */
+
+.lhub { display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* ── Operatore assegnato ─────────────────────────────── */
+
+.lhub-operatore { font-size: 0.8rem; color: var(--text-soft); }
+
+/* ── Temperatura pill (ridichiarata; CSS isolation) ──── */
+
+.lead-temp__pill {
+    display:      inline-flex;
+    align-items:  center;
+    padding:      0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size:    0.75rem;
+    font-weight:  700;
+    white-space:  nowrap;
+}
+
+.lead-temp__pill--caldo   { background: #FDE8E8; color: #C72B2B; }
+.lead-temp__pill--tiepido { background: #FEF3E2; color: #B56A00; }
+.lead-temp__pill--freddo  { background: #E8F0FE; color: #1F4CA0; }
+
+/* ── Badge generici ──────────────────────────────────── */
+
+.lhub-badge {
+    display:      inline-flex;
+    align-items:  center;
+    padding:      0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size:    0.7rem;
+    font-weight:  600;
+    white-space:  nowrap;
+    border:       1px solid var(--border);
+    background:   var(--surface-hover);
+    color:        var(--text-soft);
+}
+
+.lhub-badge--decadimento { background: #FEF3E2; border-color: #D4860A; color: #B56A00; }
+.lhub-badge--campagna    { background: var(--accent-soft); color: var(--accent-soft-text); border-color: var(--accent-soft); }
+
+/* ── Stato pill ──────────────────────────────────────── */
+
+.lhub-stato-pill {
+    display:      inline-flex;
+    align-items:  center;
+    padding:      0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size:    0.7rem;
+    font-weight:  600;
+    white-space:  nowrap;
+    background:   var(--accent-soft);
+    color:        var(--accent-soft-text);
+}
+
+/* ── Banner prossima azione ──────────────────────────── */
+
+.lhub-banner {
+    display:       flex;
+    align-items:   center;
+    gap:           0.875rem;
+    padding:       0.875rem 1.125rem;
+    border-radius: 8px;
+    border-left:   4px solid transparent;
+    background:    var(--surface);
+    border:        1px solid var(--border);
+}
+
+.lhub-banner--contatto    { border-left-color: #3B6DC9; background: #EEF3FE; }
+.lhub-banner--bolletta    { border-left-color: #D4860A; background: #FEF7EC; }
+.lhub-banner--sopralluogo { border-left-color: #3B855E; background: #EAF5EF; }
+.lhub-banner--preventivo  { border-left-color: #3B855E; background: #EAF5EF; }
+
+.lhub-banner__icona  { font-size: 1.3rem; flex-shrink: 0; }
+
+.lhub-banner__corpo  { display: flex; flex-direction: column; gap: 0.1rem; }
+
+.lhub-banner__titolo { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+.lhub-banner__sub    { font-size: 0.78rem; color: var(--text-soft); }
+
+/* ── Cruscotto Agisci ────────────────────────────────── */
+
+.lhub-agisci {
+    display:   flex;
+    flex-wrap: wrap;
+    gap:       0.5rem;
+}
+
+.lhub-agisci__btn {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             0.4rem;
+    padding:         0.5rem 1rem;
+    border-radius:   7px;
+    font-size:       0.82rem;
+    font-weight:     600;
+    text-decoration: none;
+    cursor:          pointer;
+    border:          1px solid var(--border);
+    background:      var(--surface);
+    color:           var(--text);
+    transition:      opacity 0.1s, box-shadow 0.1s;
+    white-space:     nowrap;
+}
+.lhub-agisci__btn:hover  { box-shadow: 0 2px 6px rgba(0,0,0,0.08); text-decoration: none; color: var(--text); }
+
+.lhub-agisci__btn--wa {
+    background: #25D366;
+    border-color: #25D366;
+    color: #fff;
+}
+.lhub-agisci__btn--wa:hover { color: #fff; opacity: 0.88; }
+
+.lhub-agisci__btn--converti {
+    background:   linear-gradient(135deg, #3B855E, #2A6344);
+    border:       none;
+    color:        #fff;
+}
+.lhub-agisci__btn--converti:hover { color: #fff; opacity: 0.88; }
+
+.lhub-agisci__btn--perso {
+    color:        var(--danger-text, #991b1b);
+    border-color: var(--danger-bg, #fee2e2);
+    background:   var(--danger-bg, #fee2e2);
+}
+
+/* ── Mini-flusso stato ──────────────────────────────── */
+
+.lhub-flusso {
+    display:     flex;
+    align-items: center;
+    padding:     0.75rem 1rem;
+    background:  var(--surface);
+    border:      1px solid var(--border);
+    border-radius: 8px;
+    overflow-x:  auto;
+}
+
+.lhub-flusso__passo {
+    padding:       0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size:     0.73rem;
+    font-weight:   600;
+    white-space:   nowrap;
+    flex-shrink:   0;
+    border:        1px solid transparent;
+}
+
+.lhub-flusso__passo--fatto    { color: var(--text-soft); background: transparent; }
+.lhub-flusso__passo--corrente { background: var(--accent-soft); color: var(--accent-soft-text); border-color: var(--accent-soft); }
+.lhub-flusso__passo--futuro   { color: var(--text-soft); background: transparent; opacity: 0.5; }
+
+.lhub-flusso__linea {
+    flex:       1;
+    min-width:  1rem;
+    height:     1px;
+    background: var(--border);
+}
+
+/* ── Catena grande nel hub ───────────────────────────── */
+
+.lhub-catena-grande {
+    padding: 0.5rem 0;
+    transform: scale(1.15);
+    transform-origin: left center;
+}
+
+/* ── Sintesi AI ──────────────────────────────────────── */
+
+.lhub-sintesi__testo {
+    font-size:   0.87rem;
+    line-height: 1.55;
+    color:       var(--text);
+    margin:      0 0 0.75rem;
+}
+
+.lhub-sintesi__chips {
+    display:   flex;
+    flex-wrap: wrap;
+    gap:       0.35rem;
+    margin-bottom: 0.75rem;
+}
+
+.lhub-sintesi__chip {
+    display:      inline-flex;
+    align-items:  center;
+    padding:      0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size:    0.72rem;
+    font-weight:  600;
+    background:   #F0EBF8;
+    color:        #5C4580;
+    white-space:  nowrap;
+}
+
+.lhub-sintesi__apri {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             0.3rem;
+    background:      none;
+    border:          1px solid var(--border);
+    border-radius:   6px;
+    padding:         0.35rem 0.75rem;
+    font-size:       0.78rem;
+    font-weight:     600;
+    color:           var(--text-soft);
+    cursor:          pointer;
+    transition:      background 0.1s;
+}
+.lhub-sintesi__apri:hover { background: var(--surface-hover); }
+
+/* ── Conversazione ───────────────────────────────────── */
+
+.lhub-conv {
+    margin-top:     0.75rem;
+    display:        flex;
+    flex-direction: column;
+    gap:            0.5rem;
+    max-height:     20rem;
+    overflow-y:     auto;
+    border:         1px solid var(--border);
+    border-radius:  6px;
+    padding:        0.5rem;
+    background:     var(--surface-hover);
+}
+
+.lhub-conv__msg {
+    display:        flex;
+    flex-direction: column;
+    gap:            0.1rem;
+    padding:        0.5rem 0.625rem;
+    border-radius:  6px;
+    background:     var(--surface);
+    border:         1px solid var(--border);
+}
+
+.lhub-conv__msg--ai     { border-left: 3px solid #5C4580; }
+.lhub-conv__msg--user   { border-left: 3px solid #3B6DC9; }
+
+.lhub-conv__chi {
+    font-size:  0.65rem;
+    font-weight: 700;
+    color:      var(--text-soft);
+    letter-spacing: 0.04em;
+}
+
+.lhub-conv__testo {
+    font-size:   0.83rem;
+    line-height: 1.5;
+    color:       var(--text);
+    white-space: pre-wrap;
+    word-break:  break-word;
+}
+
+/* ── Diario timeline ─────────────────────────────────── */
+
+.lhub-diario {
+    display:        flex;
+    flex-direction: column;
+    gap:            0;
+}
+
+.lhub-diario__evento {
+    display:   flex;
+    gap:       0.75rem;
+    position:  relative;
+}
+
+.lhub-diario__evento::before {
+    content:    '';
+    position:   absolute;
+    left:       11px;
+    top:        24px;
+    bottom:     0;
+    width:      2px;
+    background: var(--border);
+}
+.lhub-diario__evento:last-child::before { display: none; }
+
+.lhub-diario__dot-wrap {
+    flex-shrink: 0;
+    width:       24px;
+    display:     flex;
+    align-items: flex-start;
+    padding-top: 0.15rem;
+}
+
+.lhub-diario__dot {
+    width:           24px;
+    height:          24px;
+    border-radius:   50%;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    font-size:       0.7rem;
+    font-weight:     700;
+    flex-shrink:     0;
+    background:      var(--surface-hover);
+    border:          1px solid var(--border);
+    color:           var(--text-soft);
+}
+
+.lhub-diario__dot--in  { background: #E4F1EB; border-color: #5BAA78; color: #2A6344; }
+.lhub-diario__dot--out { background: #EEF3FE; border-color: #3B6DC9; color: #1F4CA0; }
+
+.lhub-diario__corpo {
+    flex:           1;
+    min-width:      0;
+    display:        flex;
+    flex-direction: column;
+    gap:            0.15rem;
+    padding-bottom: 1rem;
+    border-bottom:  1px solid var(--border);
+    margin-bottom:  0;
+}
+.lhub-diario__evento:last-child .lhub-diario__corpo {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.lhub-diario__top {
+    display:     flex;
+    align-items: baseline;
+    gap:         0.5rem;
+    flex-wrap:   wrap;
+}
+
+.lhub-diario__tipo { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+.lhub-diario__data { font-size: 0.68rem; color: var(--text-soft); }
+
+.lhub-diario__titolo { font-size: 0.82rem; color: var(--text); font-weight: 600; }
+.lhub-diario__nota   { font-size: 0.78rem; color: var(--text-soft); line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+    .lhub-agisci__btn, .gc-hub-btn-modifica, .lhub-sintesi__apri { transition: none; }
+}

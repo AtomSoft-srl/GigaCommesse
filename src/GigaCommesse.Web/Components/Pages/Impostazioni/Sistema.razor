@@ -1,0 +1,114 @@
+@page "/impostazioni/sistema"
+@attribute [Authorize(Policy = "impostazioni:W")]
+@rendermode InteractiveServer
+@inject ImpostazioneService  ImpSvc
+@inject ICurrentOperatore    Op
+@inject IAppStatus           AppStatus
+@inject IJSRuntime           JS
+
+<PageTitle>Sistema — GigaCommesse</PageTitle>
+
+@if (_caricamento)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else
+{
+    <div class="sis-page">
+
+        <GcHeaderLista Titolo="Impostazioni di sistema" />
+
+        <div class="sis-sezioni">
+
+            @* ── Logo aziendale ─────────────────────────── *@
+            <div class="sis-card">
+                <div class="sis-card__hdr">
+                    <i class="bi bi-image" aria-hidden="true"></i>
+                    Asset visivi
+                </div>
+                <div class="sis-card__corpo">
+                    <GcCampo Label="Logo aziendale">
+                        <Aiuto>
+                            Mostrato nella barra laterale e nell'intestazione.
+                            Lascia vuoto per usare il logo predefinito.
+                        </Aiuto>
+                        <ChildContent>
+                            <GcAssetPicker Chiave="logo.aziendale"
+                                           Etichetta="Logo aziendale"
+                                           Ambito="StorageAmbito.Globale"
+                                           Dominio="StorageDominio.Branding"
+                                           ValoreCorrente="@_logoAziendale"
+                                           OnCambio="SalvaLogoAziendaleAsync" />
+                        </ChildContent>
+                    </GcCampo>
+                </div>
+            </div>
+
+            @* ── Aspetto predefinito ─────────────────────── *@
+            <div class="sis-card">
+                <div class="sis-card__hdr">
+                    <i class="bi bi-palette" aria-hidden="true"></i>
+                    Aspetto predefinito del sistema
+                </div>
+                <div class="sis-card__corpo">
+                    <GcCampo Label="Tema applicazione">
+                        <Aiuto>
+                            È il tema dell'<strong>intera applicazione</strong>: lo vede chi non ha
+                            effettuato l'accesso (pagina di login) e chi non ha scelto un tema personale.
+                            <strong>Non cambia</strong> il tuo tema personale — quello si imposta in
+                            <a href="/preferenze">Preferenze</a>.
+                        </Aiuto>
+                        <ChildContent>
+                            <GcPaletteInput ValoreCorrente="@_temaDefault"
+                                            OnCambio="SetTemaDefaultAsync" />
+                        </ChildContent>
+                    </GcCampo>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+}
+
+@code {
+    private bool    _caricamento   = true;
+    private string  _temaDefault   = "";
+    private string? _logoAziendale;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AppStatus.SetTitolo("Sistema");
+
+        try
+        {
+            _temaDefault   = await ImpSvc.GetValoreAsync("tema.default")   ?? "ardesia";
+            _logoAziendale = await ImpSvc.GetValoreAsync("logo.aziendale");
+        }
+        catch { _temaDefault = "ardesia"; }
+        finally { _caricamento = false; }
+    }
+
+    private async Task SalvaLogoAziendaleAsync(string url)
+    {
+        _logoAziendale = url;
+        try
+        {
+            await ImpSvc.SetValoreAsync("logo.aziendale", url, Op.OperatoreId);
+            AppStatus.Success("Logo aggiornato");
+        }
+        catch { /* DbExecutor mostra già l'errore via StatusBar */ }
+    }
+
+    private async Task SetTemaDefaultAsync(string codice)
+    {
+        _temaDefault = codice;
+        try
+        {
+            await ImpSvc.SetValoreAsync("tema.default", codice, Op.OperatoreId);
+            await JS.InvokeVoidAsync("GigaTheme.set", codice);
+            AppStatus.Success("Salvato");
+        }
+        catch { /* DbExecutor mostra già l'errore via StatusBar */ }
+    }
+}

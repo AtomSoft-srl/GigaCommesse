@@ -1,0 +1,357 @@
+@page "/lead"
+@rendermode InteractiveServer
+@inject LeadService    Svc
+@inject ICurrentOperatore Op
+
+<PageTitle>Lead — GigaCommesse</PageTitle>
+
+@if (_home is null)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else
+{
+    <div class="lead-home">
+
+        @* ── Intestazione ─────────────────────────────────────────── *@
+        <GcHeaderLista Titolo="Lead" />
+
+        @* ── Riga 1: metriche + campagna ──────────────────────────── *@
+        <div class="lead-top">
+            <div class="lead-metriche">
+                <a class="lead-metrica" href="/lead">
+                    <span class="lead-metrica__n">@_home.Metriche.Aperti</span>
+                    <span class="lead-metrica__l">Aperti</span>
+                </a>
+                <a class="lead-metrica lead-metrica--caldo" href="/lead?temp=caldo">
+                    <span class="lead-metrica__n">@_home.Metriche.Caldi</span>
+                    <span class="lead-metrica__l">Caldi</span>
+                </a>
+                <a class="lead-metrica lead-metrica--tiepido" href="/lead?temp=tiepido">
+                    <span class="lead-metrica__n">@_home.Metriche.Tiepidi</span>
+                    <span class="lead-metrica__l">Tiepidi</span>
+                </a>
+                <a class="lead-metrica lead-metrica--freddo" href="/lead?temp=freddo">
+                    <span class="lead-metrica__n">@_home.Metriche.Freddi</span>
+                    <span class="lead-metrica__l">Freddi</span>
+                </a>
+                <a class="lead-metrica lead-metrica--landing" href="/lead?fonte=landing">
+                    <span class="lead-metrica__n">@_home.Metriche.DaLanding</span>
+                    <span class="lead-metrica__l">Da landing</span>
+                </a>
+            </div>
+            <div class="lead-campagna-box">
+                <span class="lead-campagna-box__titolo">Per campagna</span>
+                <span class="lead-campagna-box__vuoto">—</span>
+            </div>
+        </div>
+
+        @* ── Riga 2: mini-tabelle ─────────────────────────────────── *@
+        <div class="lead-mini-tabelle">
+
+            @* Da fare oggi *@
+            <div class="lead-mini">
+                <div class="lead-mini__hdr">⚡ Da fare oggi</div>
+                <div class="lead-mini__corpo">
+                    @if (_home.DaFare.Count == 0)
+                    {
+                        <span class="lead-mini__vuoto">Tutto a posto per oggi</span>
+                    }
+                    else
+                    {
+                        @foreach (var r in _home.DaFare)
+                        {
+                            <div class="lead-mini__riga">
+                                <div class="lead-avatar lead-avatar--sm"
+                                     style="background: @AvatarGradient(r.Temperatura)">
+                                    @Iniziali(r.Nominativo)
+                                </div>
+                                <div class="lead-mini__info">
+                                    <a class="lead-mini__nome" href="/lead/@r.LeadId">@r.Nominativo</a>
+                                    <span class="lead-mini__sub">@PassoLabel(r.ProssimoPasso)</span>
+                                </div>
+                                <a class="lead-mini__azione" href="/lead/@r.LeadId">Vai →</a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            @* Si raffreddano *@
+            <div class="lead-mini">
+                <div class="lead-mini__hdr">⏳ Si raffreddano</div>
+                <div class="lead-mini__corpo">
+                    @if (_home.Raffreddi.Count == 0)
+                    {
+                        <span class="lead-mini__vuoto">Tutti i lead sono caldi</span>
+                    }
+                    else
+                    {
+                        @foreach (var r in _home.Raffreddi)
+                        {
+                            <div class="lead-mini__riga">
+                                <div class="lead-avatar lead-avatar--sm"
+                                     style="background: @AvatarGradient(r.Temperatura)">
+                                    @Iniziali(r.Nominativo)
+                                </div>
+                                <div class="lead-mini__info">
+                                    <a class="lead-mini__nome" href="/lead/@r.LeadId">@r.Nominativo</a>
+                                    <span class="lead-mini__sub">Fermo @r.GiorniFermo gg</span>
+                                </div>
+                                <a class="lead-mini__azione" href="/lead/@r.LeadId">Vai →</a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            @* Hanno risposto *@
+            <div class="lead-mini">
+                <div class="lead-mini__hdr">💬 Hanno risposto</div>
+                <div class="lead-mini__corpo">
+                    @if (_home.HannoRisposto.Count == 0)
+                    {
+                        <span class="lead-mini__vuoto">Nessuna risposta da leggere</span>
+                    }
+                    else
+                    {
+                        @foreach (var r in _home.HannoRisposto)
+                        {
+                            <div class="lead-mini__riga">
+                                <div class="lead-avatar lead-avatar--sm"
+                                     style="background: @AvatarGradient(null)">
+                                    @Iniziali(r.Nominativo)
+                                </div>
+                                <div class="lead-mini__info">
+                                    <a class="lead-mini__nome" href="/lead/@r.LeadId">@r.Nominativo</a>
+                                    <span class="lead-mini__sub">@FormatData(r.UltimaRisposta)</span>
+                                </div>
+                                <a class="lead-mini__azione" href="/lead/@r.LeadId">Leggi →</a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+        </div>
+
+        @* ── Filtri ────────────────────────────────────────────────── *@
+        <div class="lead-filtri">
+            <input class="form-control lead-filtri__search"
+                   placeholder="Cerca nominativo, email, telefono…"
+                   @bind="_search" @bind:event="oninput" @bind:after="RicaricaAsync" />
+            <div class="lead-chip-group">
+                <span class="lead-chip @(_tempFiltro == null ? "lead-chip--attivo" : "")"
+                      @onclick='() => SetTemp(null)'>Tutti</span>
+                <span class="lead-chip lead-chip--caldo @(_tempFiltro == "caldo" ? "lead-chip--attivo" : "")"
+                      @onclick='() => SetTemp("caldo")'>🔥 Caldo</span>
+                <span class="lead-chip lead-chip--tiepido @(_tempFiltro == "tiepido" ? "lead-chip--attivo" : "")"
+                      @onclick='() => SetTemp("tiepido")'>🌡 Tiepido</span>
+                <span class="lead-chip lead-chip--freddo @(_tempFiltro == "freddo" ? "lead-chip--attivo" : "")"
+                      @onclick='() => SetTemp("freddo")'>❄ Freddo</span>
+            </div>
+            <div class="lead-check-miei">
+                <input class="form-check-input" type="checkbox" id="chkMiei"
+                       @bind="_soloMiei" @bind:after="RicaricaAsync" />
+                <label class="form-check-label" for="chkMiei">Solo i miei</label>
+            </div>
+        </div>
+
+        @* ── Lista principale ──────────────────────────────────────── *@
+        @if (_righe is null)
+        {
+            <p class="text-muted">Caricamento lista…</p>
+        }
+        else if (_righe.Count == 0)
+        {
+            <p class="text-muted">Nessun lead trovato.</p>
+        }
+        else
+        {
+            <GcLista TItem="LeadRigaDto"
+                     Items="_righe"
+                     ColTemplate="minmax(0,2fr) 7rem minmax(0,11rem) 11rem 8rem"
+                     AzioniLarghezza="6rem">
+
+                <HeaderTemplate>
+                    <div class="gc-lista__header-cella">Lead</div>
+                    <div class="gc-lista__header-cella">Temperatura</div>
+                    <div class="gc-lista__header-cella">Verso il preventivo</div>
+                    <div class="gc-lista__header-cella">Prossimo passo</div>
+                    <div class="gc-lista__header-cella">Gestito da</div>
+                </HeaderTemplate>
+
+                <RigaTemplate Context="r">
+
+                    @* Lead: avatar + nome + interesse + tag *@
+                    <div class="gc-lista__cella">
+                        <div class="lead-cella-nome">
+                            <div class="lead-avatar"
+                                 style="background: @AvatarGradient(r.Temperatura)"
+                                 aria-hidden="true">
+                                @Iniziali(r.Nominativo)
+                            </div>
+                            <div class="lead-cella-nome__testo">
+                                <a class="lead-cella-nome__link" href="/lead/@r.LeadId">@r.Nominativo</a>
+                                @if (!string.IsNullOrEmpty(r.Interesse))
+                                {
+                                    <span class="lead-cella-nome__meta">@r.Interesse</span>
+                                }
+                                @if (r.HaConversazioneAI || r.HaRispostaDaGestire)
+                                {
+                                    <div class="lead-cella-nome__tags">
+                                        @if (r.HaConversazioneAI)
+                                        {
+                                            <span class="lead-tag lead-tag--ai">✦ AI</span>
+                                        }
+                                        @if (r.HaRispostaDaGestire)
+                                        {
+                                            <span class="lead-tag lead-tag--risposta">💬</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Temperatura *@
+                    <div class="gc-lista__cella">
+                        <div class="lead-temp">
+                            <span class="lead-temp__pill lead-temp__pill--@(r.Temperatura ?? "")">
+                                @r.TempDescr
+                            </span>
+                            @if (r.InDecadimento)
+                            {
+                                <span class="lead-temp__decadimento">⏳ scende</span>
+                            }
+                        </div>
+                    </div>
+
+                    @* Verso il preventivo (catena passi) *@
+                    <div class="gc-lista__cella">
+                        <GcCatenaPassi HaContatto="@r.HaContatto"
+                                       HaBolletta="@r.HaBolletta"
+                                       HaSopralluogo="@r.HaSopralluogo"
+                                       HaPreventivo="@r.HaPreventivo"
+                                       ProssimoPasso="@r.ProssimoPasso" />
+                    </div>
+
+                    @* Prossimo passo: label + bottone *@
+                    <div class="gc-lista__cella">
+                        <div class="lead-passo">
+                            <span class="lead-passo__label">@PassoLabel(r.ProssimoPasso)</span>
+                            <a class="lead-passo__btn @PassoBtnCss(r.ProssimoPasso)"
+                               href="/lead/@r.LeadId">
+                                @PassoBtnLabel(r.ProssimoPasso)
+                            </a>
+                        </div>
+                    </div>
+
+                    @* Gestito da *@
+                    <div class="gc-lista__cella">
+                        @if (!string.IsNullOrEmpty(r.Operatore))
+                        {
+                            <span class="lead-operatore">@r.Operatore</span>
+                        }
+                        else
+                        {
+                            <span class="lead-operatore lead-operatore--vuoto">—</span>
+                        }
+                    </div>
+
+                </RigaTemplate>
+
+                <AzioniRiga Context="r">
+                    <GcContatti Email="@r.Email" Telefono="@r.Telefono" />
+                </AzioniRiga>
+
+            </GcLista>
+        }
+
+    </div>
+}
+
+@code {
+    private LeadHomeDto?              _home     = null;
+    private IReadOnlyList<LeadRigaDto>? _righe  = null;
+    private string                    _search   = "";
+    private string?                   _tempFiltro = null;
+    private bool                      _soloMiei = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var taskHome  = Svc.HomeRiepilogoAsync();
+            var taskRighe = Svc.ListaAsync(null, null, null, false);
+            await Task.WhenAll(taskHome, taskRighe);
+            _home  = await taskHome;
+            _righe = await taskRighe;
+        }
+        catch { _home = new LeadHomeDto(); _righe = []; }
+    }
+
+    private async Task RicaricaAsync()
+    {
+        try
+        {
+            _righe = await Svc.ListaAsync(
+                string.IsNullOrWhiteSpace(_search) ? null : _search,
+                null,
+                _tempFiltro,
+                _soloMiei);
+        }
+        catch { _righe = []; }
+    }
+
+    private async Task SetTemp(string? temp)
+    {
+        _tempFiltro = temp;
+        await RicaricaAsync();
+    }
+
+    // ── Helpers ────────────────────────────────────────────────
+
+    private static string Iniziali(string nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome)) return "?";
+        var parole = nome.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parole.Length >= 2
+            ? $"{char.ToUpperInvariant(parole[0][0])}{char.ToUpperInvariant(parole[1][0])}"
+            : char.ToUpperInvariant(parole[0][0]).ToString();
+    }
+
+    private static string AvatarGradient(string? temp) => temp?.ToLowerInvariant() switch
+    {
+        "caldo"   => "linear-gradient(135deg, #C72B2B 0%, #E05252 100%)",
+        "tiepido" => "linear-gradient(135deg, #B56A00 0%, #D4860A 100%)",
+        "freddo"  => "linear-gradient(135deg, #1F4CA0 0%, #3B6DC9 100%)",
+        _         => "linear-gradient(135deg, #3B855E 0%, #5BAA78 100%)",
+    };
+
+    private static string PassoLabel(string? passo) => passo switch
+    {
+        "contatto"    => "Da contattare",
+        "bolletta"    => "Leggi bolletta",
+        "sopralluogo" => "Sopralluogo",
+        "preventivo"  => "Fai preventivo",
+        "completo"    => "Completato",
+        _             => "—",
+    };
+
+    private static string PassoBtnLabel(string? passo) => passo switch
+    {
+        "preventivo" => "Converti →",
+        "completo"   => "Vedi hub →",
+        _            => "Vai →",
+    };
+
+    private static string PassoBtnCss(string? passo) => passo switch
+    {
+        "preventivo" => "lead-passo__btn--converti",
+        _            => "",
+    };
+
+    private static string FormatData(DateTime? d) =>
+        d.HasValue ? d.Value.ToString("dd/MM HH:mm") : "—";
+}

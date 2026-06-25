@@ -1,0 +1,22 @@
+@if (Conteggio > 0 && !string.IsNullOrEmpty(Rotta))
+{
+    <a class="gc-hub-filo gc-hub-filo--@Tipo attivo" href="@Rotta">
+        <span class="gc-hub-filo__count">@Conteggio</span>
+        <span class="gc-hub-filo__label">@Label</span>
+        <span class="gc-hub-filo__arrow" aria-hidden="true">→</span>
+    </a>
+}
+else
+{
+    <div class="gc-hub-filo gc-hub-filo--@Tipo vuoto">
+        <span class="gc-hub-filo__count">@Conteggio</span>
+        <span class="gc-hub-filo__label">@Label</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string  Label     { get; set; } = "";
+    [Parameter] public int     Conteggio { get; set; }
+    [Parameter] public string? Rotta     { get; set; }
+    [Parameter] public string  Tipo      { get; set; } = "ord";
+}

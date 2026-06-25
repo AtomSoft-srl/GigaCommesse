@@ -1,0 +1,45 @@
+/* Bottone "Nuova anagrafica" — gradiente ambra brand */
+.btn-nuovo {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             0.4rem;
+    padding:         0.45rem 1rem;
+    border-radius:   6px;
+    background:      linear-gradient(135deg, #E0922B 0%, #BA7517 100%);
+    color:           #FFFFFF;
+    font-weight:     600;
+    font-size:       0.875rem;
+    text-decoration: none;
+    border:          none;
+    cursor:          pointer;
+    white-space:     nowrap;
+    transition:      opacity 0.15s;
+}
+
+.btn-nuovo:hover,
+.btn-nuovo:focus {
+    color:           #FFFFFF;
+    opacity:         0.88;
+    text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-nuovo { transition: none; }
+}
+
+/* ── Contenuto celle ──────────────────────────────────── */
+
+/* Wrapper per le pill (può avere più di una → flex-wrap) */
+.gc-pills {
+    display:     flex;
+    flex-wrap:   wrap;
+    align-items: center;
+    gap:         0.25rem;
+}
+
+/* CF / P.IVA */
+.cf-piva {
+    font-size: 0.83rem;
+    color:     var(--text-soft);
+    font-variant-numeric: tabular-nums;
+}

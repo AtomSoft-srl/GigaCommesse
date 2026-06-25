@@ -1,0 +1,30 @@
+@* Selettore palette 6 temi. Usato da Preferenze (tema personale) e Sistema (tema default).
+   Non applica il tema a caldo: è compito del chiamante (via JS o non, a seconda del contesto). *@
+
+<div class="gc-palette-griglia">
+    @foreach (var (codice, etichetta) in _temi)
+    {
+        <button class="gc-palette-btn @(codice == ValoreCorrente ? "gc-palette-btn--attivo" : "")"
+                @onclick="() => OnCambio.InvokeAsync(codice)"
+                type="button"
+                aria-pressed="@(codice == ValoreCorrente ? "true" : "false")">
+            <span class="gc-palette-swatch gc-palette-swatch--@codice" aria-hidden="true"></span>
+            <span class="gc-palette-btn__label">@etichetta</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string             ValoreCorrente { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback<string> OnCambio   { get; set; }
+
+    private static readonly (string codice, string etichetta)[] _temi =
+    [
+        ("avorio",  "Avorio"),
+        ("notte",   "Notte"),
+        ("ambra",   "Ambra"),
+        ("mare",    "Mare"),
+        ("foresta", "Foresta"),
+        ("ardesia", "Ardesia"),
+    ];
+}

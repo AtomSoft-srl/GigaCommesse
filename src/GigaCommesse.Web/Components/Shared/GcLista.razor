@@ -1,0 +1,33 @@
+@typeparam TItem
+
+<div class="gc-lista @(Arioso ? "arioso" : "denso")" style="--gc-cols: @ColTemplate; --gc-azioni: @AzioniLarghezza">
+
+    @* ── Header ─────────────────────────────────────────────── *@
+    <div class="gc-lista__header" role="rowgroup">
+        @HeaderTemplate
+        <div class="gc-lista__header-cella gc-lista__azioni-h" aria-hidden="true"></div>
+    </div>
+
+    @* ── Righe ──────────────────────────────────────────────── *@
+    @foreach (var item in Items ?? Enumerable.Empty<TItem>())
+    {
+        var inattivo = IsInattivo?.Invoke(item) ?? false;
+        <div class="gc-lista__riga @(inattivo ? "inattiva" : "")" role="row">
+            @RigaTemplate?.Invoke(item)
+            <div class="gc-lista__cella gc-lista__azioni-cella">
+                @AzioniRiga?.Invoke(item)
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IEnumerable<TItem>?    Items          { get; set; }
+    [Parameter] public RenderFragment?         HeaderTemplate { get; set; }
+    [Parameter] public RenderFragment<TItem>?  RigaTemplate   { get; set; }
+    [Parameter] public RenderFragment<TItem>?  AzioniRiga     { get; set; }
+    [Parameter] public string                  ColTemplate     { get; set; } = "1fr";
+    [Parameter] public string                  AzioniLarghezza { get; set; } = "9rem";
+    [Parameter] public bool                    Arioso          { get; set; } = true;
+    [Parameter] public Func<TItem, bool>?      IsInattivo      { get; set; }
+}

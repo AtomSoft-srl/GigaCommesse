@@ -1,0 +1,84 @@
+.gc-catena {
+    display:     flex;
+    align-items: center;
+    gap:         0;
+    min-width:   0;
+}
+
+/* ── Passo ────────────────────────────────────────────── */
+
+.gc-catena__passo {
+    display:        flex;
+    flex-direction: column;
+    align-items:    center;
+    gap:            0.2rem;
+    flex-shrink:    0;
+}
+
+.gc-catena__cerchio {
+    width:           18px;
+    height:          18px;
+    border-radius:   50%;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    font-size:       0.6rem;
+    font-weight:     700;
+    flex-shrink:     0;
+    transition:      background 0.12s, border-color 0.12s;
+}
+
+.gc-catena__label {
+    font-size:      0.58rem;
+    font-weight:    600;
+    letter-spacing: 0.03em;
+    white-space:    nowrap;
+    line-height:    1;
+}
+
+/* ── Linea connettore ─────────────────────────────────── */
+
+.gc-catena__linea {
+    flex:        1;
+    min-width:   6px;
+    height:      2px;
+    background:  var(--border);
+    margin-bottom: 0.9rem; /* allinea verticalmente al centro dei cerchi */
+}
+
+/* ── Stati ────────────────────────────────────────────── */
+
+/* Fatto — cerchio verde pieno */
+.gc-catena__passo--fatto .gc-catena__cerchio {
+    background: var(--success-bg);
+    color:      var(--success-text);
+    border:     2px solid var(--success-bg);
+}
+.gc-catena__passo--fatto .gc-catena__label {
+    color: var(--success-text);
+}
+
+/* Corrente — cerchio ambra, vuoto con bordo */
+.gc-catena__passo--corrente .gc-catena__cerchio {
+    background:  transparent;
+    border:      2px solid #D4860A;
+    color:       #D4860A;
+}
+.gc-catena__passo--corrente .gc-catena__label {
+    color: #D4860A;
+    font-weight: 700;
+}
+
+/* Futuro — cerchio grigio vuoto */
+.gc-catena__passo--futuro .gc-catena__cerchio {
+    background:  transparent;
+    border:      2px solid var(--border);
+    color:       var(--text-soft);
+}
+.gc-catena__passo--futuro .gc-catena__label {
+    color: var(--text-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-catena__cerchio { transition: none; }
+}

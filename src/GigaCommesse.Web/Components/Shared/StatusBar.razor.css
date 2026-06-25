@@ -1,0 +1,73 @@
+/* ── STATO (esito operazione) ────────────────────── */
+
+.sbar__stato {
+    display:     flex;
+    align-items: center;
+    gap:         .35rem;
+    font-size:   .8125rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width:   0;
+    opacity:     0;
+    transition:  opacity .2s ease;
+}
+
+/* Idle: invisibile ma occupa spazio */
+.sbar__stato:not(.sbar__stato--loading):not(.sbar__stato--ok):not(.sbar__stato--error) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sbar__stato--loading {
+    opacity: 1;
+    color:   var(--text-soft);
+}
+
+.sbar__stato--ok {
+    opacity:          1;
+    color:            var(--success-text);
+    background-color: var(--success-bg);
+    border:           1px solid color-mix(in srgb, var(--success-text) 30%, transparent);
+    border-radius:    .375rem;
+    padding:          .15rem .5rem;
+}
+
+.sbar__stato--error {
+    opacity:          1;
+    color:            var(--danger-text);
+    background-color: var(--danger-bg);
+    border:           1px solid color-mix(in srgb, var(--danger-text) 30%, transparent);
+    border-radius:    .375rem;
+    padding:          .15rem .5rem;
+}
+
+/* Spinner rotante */
+@keyframes sbar-spin {
+    to { transform: rotate(360deg); }
+}
+.sbar__spinner {
+    animation:        sbar-spin .9s linear infinite;
+    display:          inline-block;
+    transform-origin: center;
+}
+
+/* Link testuale nell'errore */
+.sbar__errlink {
+    color:           inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.sbar__errlink:hover { opacity: .8; }
+
+/* Pulsante chiudi errore */
+.sbar__close {
+    background: none;
+    border:     none;
+    padding:    0;
+    cursor:     pointer;
+    color:      inherit;
+    display:    flex;
+    align-items: center;
+    opacity:    .7;
+}
+.sbar__close:hover { opacity: 1; }

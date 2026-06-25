@@ -1,0 +1,22 @@
+.gc-hub-colonne {
+    display:               grid;
+    grid-template-columns: 1fr minmax(18rem, 28rem);
+    gap:                   1rem;
+    align-items:           start;
+}
+
+.gc-hub-colonne__main {
+    display:        flex;
+    flex-direction: column;
+    gap:            1rem;
+}
+
+.gc-hub-colonne__dati {
+    display:        flex;
+    flex-direction: column;
+    gap:            1rem;
+}
+
+@media (max-width: 900px) {
+    .gc-hub-colonne { grid-template-columns: 1fr; }
+}

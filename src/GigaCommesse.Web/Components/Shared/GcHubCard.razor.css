@@ -1,0 +1,27 @@
+.gc-hub-card {
+    background:    var(--surface);
+    border:        1px solid var(--border);
+    border-radius: 8px;
+    overflow:      hidden;
+    display:       flex;
+    flex-direction: column;
+}
+
+.gc-hub-card__header {
+    padding:       0.65rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background:    var(--surface-hover);
+}
+
+.gc-hub-card__titolo {
+    font-size:      0.69rem;
+    font-weight:    700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color:          var(--text-soft);
+}
+
+.gc-hub-card__corpo {
+    padding: 0.75rem 1rem;
+    flex:    1;
+}

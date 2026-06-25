@@ -1,0 +1,117 @@
+@page "/aiuto/errori/{Codice}"
+@attribute [AllowAnonymous]
+@rendermode InteractiveServer
+@inject CatalogoErroreService Svc
+@inject ICurrentOperatore     Op
+
+<PageTitle>@Titolo — GigaCommesse</PageTitle>
+
+<div class="container-sm py-4" style="max-width:680px">
+    <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm mb-4">← Indietro</a>
+
+    @if (Codice == "tecnico")
+    {
+        <div class="kb-header mb-3">
+            <span class="kb-tag">Errore tecnico</span>
+            @if (ErrorId.HasValue)
+            {
+                <span class="kb-ref">Riferimento: #@ErrorId</span>
+            }
+        </div>
+        <h2 class="kb-titolo">Si è verificato un errore tecnico</h2>
+        <p class="kb-spiegazione">
+            Si è verificato un problema imprevisto nell'applicazione. Il team tecnico è già stato
+            notificato automaticamente.
+        </p>
+        <div class="kb-cosa-fare">
+            <strong>Cosa fare:</strong>
+            <ul class="mt-2">
+                <li>Riprova l'operazione tra qualche istante.</li>
+                <li>Se il problema persiste, contatta il supporto citando il numero di riferimento
+                    @(ErrorId.HasValue ? $"<strong>#{ErrorId}</strong>" : "mostrato nella barra").</li>
+            </ul>
+        </div>
+
+        @if (IsAdmin && ErrorId.HasValue && logEntry is not null)
+        {
+            <div class="kb-admin mt-4">
+                <div class="kb-admin-header">Debug — solo per amministratori</div>
+                <dl class="kb-dl mt-2">
+                    <dt>Sorgente</dt>  <dd>@logEntry.Sorgente</dd>
+                    <dt>Messaggio</dt> <dd>@logEntry.Messaggio</dd>
+                    @if (logEntry.Eccezione is not null)
+                    {
+                        <dt>Eccezione</dt> <dd>@logEntry.Eccezione</dd>
+                    }
+                    <dt>Data</dt>      <dd>@logEntry.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+                    @if (logEntry.UtenteId is not null)
+                    {
+                        <dt>Utente</dt> <dd>#@logEntry.UtenteId</dd>
+                    }
+                    @if (logEntry.IP is not null)
+                    {
+                        <dt>IP</dt>    <dd>@logEntry.IP</dd>
+                    }
+                    @if (logEntry.StackTrace is not null)
+                    {
+                        <dt>Stack trace</dt>
+                        <dd><pre class="kb-stack">@logEntry.StackTrace</pre></dd>
+                    }
+                </dl>
+            </div>
+        }
+    }
+    else if (voce is not null)
+    {
+        <h2 class="kb-titolo">@voce.Titolo</h2>
+
+        @if (voce.Spiegazione is not null)
+        {
+            <div class="kb-spiegazione">
+                @((MarkupString)voce.Spiegazione)
+            </div>
+        }
+
+        @if (voce.CosaFare is not null)
+        {
+            <div class="kb-cosa-fare mt-3">
+                <strong>Cosa fare:</strong>
+                <div class="mt-2">@((MarkupString)voce.CosaFare)</div>
+            </div>
+        }
+    }
+    else
+    {
+        <h2 class="kb-titolo">Pagina non trovata</h2>
+        <p class="kb-spiegazione">Il codice "@Codice" non corrisponde a nessuna voce della Knowledge Base.</p>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Codice { get; set; } = "";
+
+    [SupplyParameterFromQuery(Name = "errorId")]
+    public long? ErrorId { get; set; }
+
+    private CatalogoErroreDto? voce;
+    private ErrorLogDto?       logEntry;
+
+    private string Titolo => voce?.Titolo
+        ?? (Codice == "tecnico" ? "Errore tecnico" : "KB errori");
+
+    private bool IsAdmin =>
+        Op.PuoLeggere("operatori") || Op.PuoLeggere("impostazioni");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Codice != "tecnico")
+        {
+            voce = await Svc.GetByKBAsync(Codice);
+        }
+        else if (IsAdmin && ErrorId.HasValue)
+        {
+            logEntry = await Svc.GetErrorLogAsync(ErrorId.Value);
+        }
+    }
+}

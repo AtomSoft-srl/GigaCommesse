@@ -1,0 +1,126 @@
+.gc-hub-header {
+    display:        grid;
+    grid-template-columns: auto 1fr auto;
+    align-items:    center;
+    gap:            1.25rem;
+    padding:        1.25rem 1.5rem;
+    background:     var(--surface);
+    border:         1px solid var(--border);
+    border-radius:  8px;
+}
+
+/* ── Avatar ─────────────────────────────────────────────── */
+
+.gc-hub-header__avatar {
+    width:           64px;
+    height:          64px;
+    min-width:       64px;
+    border-radius:   50%;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    font-size:       1.4rem;
+    font-weight:     700;
+    color:           #fff;
+    letter-spacing:  0.02em;
+    flex-shrink:     0;
+}
+
+/* Colori per tipo anagrafica — definiti una volta qui */
+.gc-hub-avatar--tipo-cliente        { background: linear-gradient(135deg, #3B855E 0%, #5BAA78 100%); }
+.gc-hub-avatar--tipo-fornitore      { background: linear-gradient(135deg, #3C6E9E 0%, #5A8CC0 100%); }
+.gc-hub-avatar--tipo-banca          { background: linear-gradient(135deg, #7A5BA8 0%, #9878C8 100%); }
+.gc-hub-avatar--tipo-professionista { background: linear-gradient(135deg, #C08327 0%, #E0A040 100%); }
+.gc-hub-avatar--tipo-collaboratore  { background: linear-gradient(135deg, #4A8C8C 0%, #6AACAC 100%); }
+.gc-hub-avatar--tipo-agente         { background: linear-gradient(135deg, #B5638A 0%, #D583AA 100%); }
+.gc-hub-avatar--tipo-default        { background: linear-gradient(135deg, #3B855E 0%, #5BAA78 100%); }
+
+/* Colori per temperatura lead — definiti una volta qui */
+.gc-hub-avatar--temp-caldo          { background: linear-gradient(135deg, #C72B2B 0%, #E05252 100%); }
+.gc-hub-avatar--temp-tiepido        { background: linear-gradient(135deg, #B56A00 0%, #D4860A 100%); }
+.gc-hub-avatar--temp-freddo         { background: linear-gradient(135deg, #1F4CA0 0%, #3B6DC9 100%); }
+.gc-hub-avatar--temp-default        { background: linear-gradient(135deg, #3B855E 0%, #5BAA78 100%); }
+
+/* Avatar fisso (brand accent) */
+.gc-hub-avatar--fisso               { background: linear-gradient(135deg, #E0922B 0%, #BA7517 100%); }
+
+/* ── Corpo (nome + badge + sotto-nome + contatti) ────────── */
+
+.gc-hub-header__corpo {
+    min-width: 0;
+    display:   flex;
+    flex-direction: column;
+    gap:       0.35rem;
+}
+
+.gc-hub-header__nome {
+    font-size:   1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color:       var(--text);
+    white-space: nowrap;
+    overflow:    hidden;
+    text-overflow: ellipsis;
+}
+
+.gc-hub-header__badges {
+    display:     flex;
+    flex-wrap:   wrap;
+    gap:         0.35rem;
+    align-items: center;
+}
+
+.gc-hub-header__contatti {
+    margin-top: 0.1rem;
+}
+
+/* Icone contatti sempre visibili nell'hub header */
+.gc-hub-header__contatti ::deep .gc-contatti__icona {
+    opacity: 1;
+}
+
+/* ── Azioni (power + modifica) ─────────────────────────── */
+
+.gc-hub-header__azioni {
+    display:     flex;
+    align-items: center;
+    gap:         0.5rem;
+    flex-shrink: 0;
+}
+
+/* Bottone modifica — definizione canonica unica */
+.gc-hub-btn-modifica {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             0.35rem;
+    padding:         0.45rem 1rem;
+    background:      linear-gradient(135deg, #E0922B, #BA7517);
+    color:           #fff;
+    border-radius:   7px;
+    font-size:       0.83rem;
+    font-weight:     700;
+    text-decoration: none;
+    white-space:     nowrap;
+    transition:      opacity 0.12s;
+    border:          none;
+}
+.gc-hub-btn-modifica:hover {
+    opacity:         0.85;
+    color:           #fff;
+    text-decoration: none;
+}
+
+@media (max-width: 600px) {
+    .gc-hub-header {
+        grid-template-columns: auto 1fr;
+    }
+    .gc-hub-header__azioni {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+    .gc-hub-header__nome { font-size: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-hub-btn-modifica { transition: none; }
+}

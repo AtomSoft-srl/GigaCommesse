@@ -1,0 +1,83 @@
+<div class="gc-fili">
+    @if (_almenoUno)
+    {
+        @* Gruppo vendita: ordini, preventivi, documenti *@
+        @if (MostraVendita)
+        {
+            @if (NumOrdini > 0)
+            {
+                <a class="gc-filo gc-filo--ord"
+                   href="/anagrafiche/@AnagraficaId"
+                   title="@NumOrdini commess@(NumOrdini == 1 ? "a" : "e")"
+                   @onclick:stopPropagation="true">
+                    @NumOrdini&nbsp;ord
+                </a>
+            }
+            @if (NumPreventivi > 0)
+            {
+                <a class="gc-filo gc-filo--prev"
+                   href="/anagrafiche/@AnagraficaId"
+                   title="@NumPreventivi preventiv@(NumPreventivi == 1 ? "o" : "i")"
+                   @onclick:stopPropagation="true">
+                    @NumPreventivi&nbsp;prev
+                </a>
+            }
+            @if (NumDocumenti > 0)
+            {
+                <a class="gc-filo gc-filo--doc"
+                   href="/anagrafiche/@AnagraficaId"
+                   title="@NumDocumenti document@(NumDocumenti == 1 ? "o" : "i")"
+                   @onclick:stopPropagation="true">
+                    @NumDocumenti&nbsp;doc
+                </a>
+            }
+        }
+
+        @* Gruppo fatturazione: fatture, movimenti *@
+        @if (MostraFatturazione)
+        {
+            @if (NumFatture > 0)
+            {
+                <a class="gc-filo gc-filo--fatt"
+                   href="/anagrafiche/@AnagraficaId"
+                   title="@NumFatture fattur@(NumFatture == 1 ? "a" : "e")"
+                   @onclick:stopPropagation="true">
+                    @NumFatture&nbsp;fatt
+                </a>
+            }
+            @if (NumMovimenti > 0)
+            {
+                <a class="gc-filo gc-filo--mov"
+                   href="/anagrafiche/@AnagraficaId"
+                   title="@NumMovimenti moviment@(NumMovimenti == 1 ? "o" : "i")"
+                   @onclick:stopPropagation="true">
+                    @NumMovimenti&nbsp;mov
+                </a>
+            }
+        }
+    }
+    else
+    {
+        <span class="gc-fili__vuoto">—</span>
+    }
+</div>
+
+@code {
+    [Parameter] public int  AnagraficaId      { get; set; }
+    [Parameter] public int  NumOrdini         { get; set; }
+    [Parameter] public int  NumPreventivi     { get; set; }
+    [Parameter] public int  NumFatture        { get; set; }
+    [Parameter] public int  NumDocumenti      { get; set; }
+    [Parameter] public int  NumMovimenti      { get; set; }
+    [Parameter] public bool MostraVendita     { get; set; }
+    [Parameter] public bool MostraFatturazione { get; set; }
+
+    private bool _almenoUno;
+
+    protected override void OnParametersSet()
+    {
+        _almenoUno =
+            (MostraVendita     && (NumOrdini > 0 || NumPreventivi > 0 || NumDocumenti > 0)) ||
+            (MostraFatturazione && (NumFatture > 0 || NumMovimenti > 0));
+    }
+}

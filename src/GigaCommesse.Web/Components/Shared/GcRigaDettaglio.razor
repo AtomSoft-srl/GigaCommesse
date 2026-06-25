@@ -1,0 +1,28 @@
+<div class="@ClassContenitore">
+    <span class="gc-rd__label">@Label</span>
+    @if (ChildContent is not null)
+    {
+        <div class="gc-rd__valore">@ChildContent</div>
+    }
+    else if (!string.IsNullOrEmpty(Valore))
+    {
+        <span class="@ClassValore">@Valore</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string          Label        { get; set; } = "";
+    [Parameter]                 public RenderFragment? ChildContent { get; set; }
+    [Parameter]                 public string?         Valore       { get; set; }
+    [Parameter]                 public bool            IsMono       { get; set; }
+    [Parameter]                 public bool            IsSoft       { get; set; }
+    [Parameter]                 public bool            IsNote       { get; set; }
+
+    private string ClassContenitore =>
+        "gc-rd" + (IsNote ? " gc-rd--note" : "");
+
+    private string ClassValore =>
+        "gc-rd__valore" +
+        (IsMono ? " gc-rd__valore--mono" : "") +
+        (IsSoft ? " gc-rd__valore--soft" : "");
+}

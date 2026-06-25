@@ -1,0 +1,76 @@
+.gc-hub-filo {
+    display:         flex;
+    flex-direction:  column;
+    align-items:     center;
+    gap:             0.2rem;
+    padding:         1rem 0.75rem;
+    background:      var(--surface);
+    border:          1px solid var(--border);
+    border-radius:   8px;
+    text-decoration: none;
+    text-align:      center;
+    min-width:       0;
+    transition:      box-shadow 0.12s, border-color 0.12s;
+}
+
+.gc-hub-filo.attivo {
+    cursor: pointer;
+}
+
+.gc-hub-filo.attivo:hover {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.gc-hub-filo__count {
+    font-size:   2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.gc-hub-filo__label {
+    font-size:      0.67rem;
+    font-weight:    700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.gc-hub-filo__arrow {
+    font-size:   0.8rem;
+    margin-top:  0.1rem;
+}
+
+/* ── Vuoto (count = 0) ────────────────────────────── */
+
+.gc-hub-filo.vuoto .gc-hub-filo__count { color: var(--text-soft); }
+.gc-hub-filo.vuoto .gc-hub-filo__label { color: var(--text-soft); }
+
+/* ── Attivi — colori per tipo (stessi di GcContatoriFili) ── */
+
+.gc-hub-filo--ord.attivo  .gc-hub-filo__count,
+.gc-hub-filo--ord.attivo  .gc-hub-filo__arrow { color: #2A6344; }
+.gc-hub-filo--ord.attivo  .gc-hub-filo__label  { color: #2A6344; }
+.gc-hub-filo--ord.attivo  { border-left: 3px solid #3B855E; }
+
+.gc-hub-filo--prev.attivo .gc-hub-filo__count,
+.gc-hub-filo--prev.attivo .gc-hub-filo__arrow { color: #274E73; }
+.gc-hub-filo--prev.attivo .gc-hub-filo__label  { color: #274E73; }
+.gc-hub-filo--prev.attivo { border-left: 3px solid #3C6E9E; }
+
+.gc-hub-filo--doc.attivo  .gc-hub-filo__count,
+.gc-hub-filo--doc.attivo  .gc-hub-filo__arrow { color: #5C4580; }
+.gc-hub-filo--doc.attivo  .gc-hub-filo__label  { color: #5C4580; }
+.gc-hub-filo--doc.attivo  { border-left: 3px solid #7A5BA8; }
+
+.gc-hub-filo--fatt.attivo .gc-hub-filo__count,
+.gc-hub-filo--fatt.attivo .gc-hub-filo__arrow { color: #7A5010; }
+.gc-hub-filo--fatt.attivo .gc-hub-filo__label  { color: #7A5010; }
+.gc-hub-filo--fatt.attivo { border-left: 3px solid #C08327; }
+
+.gc-hub-filo--mov.attivo  .gc-hub-filo__count,
+.gc-hub-filo--mov.attivo  .gc-hub-filo__arrow { color: #2D6666; }
+.gc-hub-filo--mov.attivo  .gc-hub-filo__label  { color: #2D6666; }
+.gc-hub-filo--mov.attivo  { border-left: 3px solid #4A8C8C; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-hub-filo { transition: none; }
+}

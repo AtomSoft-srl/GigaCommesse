@@ -1,0 +1,200 @@
+@inject GeoService GeoSvc
+@implements IAsyncDisposable
+
+<div class="cmn-wrap">
+    <div class="input-group">
+        <input type="text"
+               class="form-control @(!SoloNome && ComuneId.HasValue ? "cmn-selected" : "")"
+               value="@_inputTesto"
+               placeholder="@(SoloNome ? "Comune, città…" : "Cerca comune…")"
+               autocomplete="off"
+               spellcheck="false"
+               @oninput="OnInputAsync"
+               @onfocus="OnFocus"
+               @onblur="OnBlur" />
+        @if (!SoloNome && ComuneId.HasValue)
+        {
+            <button class="btn btn-outline-secondary cmn-clear" type="button"
+                    @onclick="CancellaAsync" title="Rimuovi comune selezionato">
+                <i class="ti ti-x"></i>
+            </button>
+        }
+    </div>
+
+    @if (_listaAperta && _suggerimenti is { Count: > 0 })
+    {
+        <ul class="cmn-dropdown" role="listbox">
+            @foreach (var c in _suggerimenti)
+            {
+                <li class="cmn-item"
+                    role="option"
+                    @onmousedown="() => SelezionaAsync(c)"
+                    @onmousedown:preventDefault="true">
+                    <span class="cmn-nome">@c.Nome</span>
+                    <span class="cmn-prov">@c.ProvinciaSigla</span>
+                    @if (!SoloNome && c.CAP is not null)
+                    {
+                        <span class="cmn-cap">@c.CAP</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    // ── Modalità full: Comune con FK + Prov + CAP ──────────────────────────
+    [Parameter] public int?    ComuneId        { get; set; }
+    [Parameter] public EventCallback<int?>    ComuneIdChanged { get; set; }
+    [Parameter] public string? Comune          { get; set; }
+    [Parameter] public EventCallback<string?> ComuneChanged   { get; set; }
+    [Parameter] public string? Prov            { get; set; }
+    [Parameter] public EventCallback<string?> ProvChanged     { get; set; }
+    [Parameter] public string? Cap             { get; set; }
+    [Parameter] public EventCallback<string?> CapChanged      { get; set; }
+
+    // ── Modalità SoloNome: testo libero (es. Nato/a a) ────────────────────
+    // Suggerisce da GEO.Comuni ma non vincola: il testo resta qualunque cosa.
+    // Alla selezione imposta c.Nome (non NomeCompleto), non tocca ComuneId/Prov/CAP.
+    [Parameter] public bool    SoloNome        { get; set; }
+    [Parameter] public string? Valore          { get; set; }
+    [Parameter] public EventCallback<string?> ValoreChanged { get; set; }
+
+    // ── Stato interno ──────────────────────────────────────────────────────
+    private string           _inputTesto  = "";
+    private bool             _listaAperta;
+    private List<ComuneDto>? _suggerimenti;
+    private CancellationTokenSource? _cts;
+
+    // Sentinelle per distinguere cambiamenti esterni da aggiornamenti propri
+    private int?    _syncedComuneId = -1;   // -1 = prima OnParametersSet non ancora vista
+    private string? _syncedValore;          // null = stato iniziale
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────
+    protected override void OnParametersSet()
+    {
+        if (SoloNome)
+        {
+            // Sincronizza _inputTesto solo quando Valore cambia dall'esterno
+            // (es. caricamento record da DB). Ignora i round-trip prodotti da
+            // ValoreChanged stesso: in quel caso Valore == _syncedValore.
+            if (Valore != _syncedValore)
+            {
+                _syncedValore = Valore;
+                _inputTesto   = Valore ?? "";
+            }
+            return;
+        }
+
+        // Modalità full: sync quando ComuneId cambia dall'esterno
+        if (ComuneId != _syncedComuneId)
+        {
+            _syncedComuneId = ComuneId;
+
+            if (ComuneId.HasValue && !string.IsNullOrEmpty(Comune))
+            {
+                _inputTesto = !string.IsNullOrEmpty(Prov)
+                    ? $"{Comune} ({Prov})"
+                    : Comune!;
+            }
+        }
+    }
+
+    // ── Handler input ─────────────────────────────────────────────────────
+    private async Task OnInputAsync(ChangeEventArgs e)
+    {
+        _inputTesto = e.Value?.ToString() ?? "";
+
+        if (SoloNome)
+        {
+            // Testo libero: aggiorna il bound Valore ad ogni battitura
+            _syncedValore = _inputTesto;
+            await ValoreChanged.InvokeAsync(_inputTesto.Length > 0 ? _inputTesto : null);
+        }
+        else
+        {
+            // Modalità full: modifica testo → perde la selezione normalizzata
+            if (ComuneId.HasValue)
+            {
+                _syncedComuneId = null;
+                await ComuneIdChanged.InvokeAsync(null);
+            }
+        }
+
+        if (_inputTesto.Length < 2)
+        {
+            _suggerimenti = null;
+            _listaAperta  = false;
+            return;
+        }
+
+        // Debounce 250ms — cancella ricerca precedente
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+
+        try
+        {
+            await Task.Delay(250, ct);
+            _suggerimenti = [.. await GeoSvc.SearchComuniAsync(_inputTesto, ct: ct)];
+            _listaAperta  = _suggerimenti.Count > 0;
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OnFocus()
+    {
+        if (_suggerimenti is { Count: > 0 }) _listaAperta = true;
+    }
+
+    private void OnBlur() => _listaAperta = false;
+
+    // ── Selezione da lista ─────────────────────────────────────────────────
+    // onmousedown:preventDefault evita il blur sull'input prima della selezione
+    private async Task SelezionaAsync(ComuneDto c)
+    {
+        _listaAperta  = false;
+        _suggerimenti = null;
+
+        if (SoloNome)
+        {
+            // Solo il nome del comune (es. "Catania"), niente FK né Prov/CAP
+            _inputTesto   = c.Nome;
+            _syncedValore = c.Nome;
+            await ValoreChanged.InvokeAsync(c.Nome);
+        }
+        else
+        {
+            // Modalità full: "Nome (PR)" + tutti i campi correlati
+            _inputTesto     = c.NomeCompleto;
+            _syncedComuneId = c.Id;
+
+            await ComuneIdChanged.InvokeAsync(c.Id);
+            await ComuneChanged.InvokeAsync(c.Nome);
+            await ProvChanged.InvokeAsync(c.ProvinciaSigla);
+            await CapChanged.InvokeAsync(c.CAP);
+        }
+    }
+
+    // ── Cancella selezione — solo modalità full ────────────────────────────
+    private async Task CancellaAsync()
+    {
+        _inputTesto     = "";
+        _listaAperta    = false;
+        _suggerimenti   = null;
+        _syncedComuneId = null;
+
+        await ComuneIdChanged.InvokeAsync(null);
+        await ComuneChanged.InvokeAsync(null);
+        await ProvChanged.InvokeAsync(null);
+        await CapChanged.InvokeAsync(null);
+    }
+
+    // ── Dispose ───────────────────────────────────────────────────────────
+    public ValueTask DisposeAsync()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

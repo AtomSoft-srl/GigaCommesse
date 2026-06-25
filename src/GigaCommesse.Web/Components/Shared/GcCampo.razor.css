@@ -1,0 +1,46 @@
+/* ═══════════════════════════════════════════════════════
+   GcCampo — wrapper campo form condiviso
+   Valori copiati verbatim da Sistema.razor.css (.sis-campo*).
+   Token: var(--text-soft) var(--accent) var(--success-text)
+═══════════════════════════════════════════════════════ */
+
+.gc-campo {
+    display:        flex;
+    flex-direction: column;
+    gap:            0.5rem;
+}
+
+.gc-campo__label {
+    font-size:      0.72rem;
+    font-weight:    700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color:          var(--text-soft);
+}
+
+.gc-campo__aiuto {
+    font-size:   0.8rem;
+    color:       var(--text-soft);
+    margin:      0;
+    line-height: 1.4;
+}
+
+.gc-campo__aiuto ::deep a {
+    color:           var(--accent);
+    text-decoration: none;
+}
+
+.gc-campo__aiuto ::deep a:hover {
+    text-decoration: underline;
+}
+
+.gc-campo__controllo {
+    display: block;
+}
+
+.gc-campo__ok {
+    font-size:   0.78rem;
+    font-weight: 600;
+    color:       var(--success-text);
+    padding:     0.2rem 0;
+}

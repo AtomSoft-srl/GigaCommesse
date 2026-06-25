@@ -1,0 +1,174 @@
+@page "/anagrafiche"
+@rendermode InteractiveServer
+@inject AnagraficaService Svc
+@inject ICurrentOperatore Op
+
+<PageTitle>Anagrafiche — GigaCommesse</PageTitle>
+
+@* ── Intestazione ─────────────────────────────────────────── *@
+<GcHeaderLista Titolo="Anagrafiche">
+    <Azione>
+        @if (Op.PuoScrivere("vendita"))
+        {
+            <a class="btn-nuovo" href="/anagrafiche/new">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Nuova anagrafica
+            </a>
+        }
+    </Azione>
+</GcHeaderLista>
+
+@* ── Filtri ────────────────────────────────────────────────── *@
+<div class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input class="form-control" placeholder="Cerca denominazione, CF, P.IVA…"
+               @bind="search" @bind:event="oninput" @bind:after="RicaricaAsync" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="tipoFiltro" @bind:after="RicaricaAsync">
+            <option value="">Tutti i tipi</option>
+            @foreach (var t in tuttiTipi)
+            {
+                <option value="@t.TipoAnagId">@t.Descrizione</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto d-flex align-items-center">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="chkAttivi"
+                   @bind="soloAttivi" @bind:after="RicaricaAsync" />
+            <label class="form-check-label" for="chkAttivi">Solo attivi</label>
+        </div>
+    </div>
+</div>
+
+@* ── Lista ─────────────────────────────────────────────────── *@
+@if (righe is null)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else if (righe.Count == 0)
+{
+    <p class="text-muted">Nessuna anagrafica trovata.</p>
+}
+else
+{
+    <GcLista TItem="AnagraficaRigaDto"
+             Items="righe"
+             ColTemplate="minmax(0,2fr) 11rem 12rem 10rem"
+             IsInattivo="@(r => !r.Attivo)">
+
+        <HeaderTemplate>
+            <div class="gc-lista__header-cella">Denominazione</div>
+            <div class="gc-lista__header-cella">Fili</div>
+            <div class="gc-lista__header-cella">Tipo</div>
+            <div class="gc-lista__header-cella">CF / P.IVA</div>
+        </HeaderTemplate>
+
+        <RigaTemplate Context="r">
+            <div class="gc-lista__cella">
+                <GcCellaNome Denominazione="@r.Denominazione"
+                             PersonaGiuridica="@r.PersonaGiuridica"
+                             PrimoTipo="@PrimoTipo(r)"
+                             Meta="@r.Comune"
+                             Href="@($"/anagrafiche/{r.AnagraficaId}")" />
+            </div>
+            <div class="gc-lista__cella">
+                <GcContatoriFili AnagraficaId="@r.AnagraficaId"
+                                 NumOrdini="@r.NumOrdini"
+                                 NumPreventivi="@r.NumPreventivi"
+                                 NumFatture="@r.NumFatture"
+                                 NumDocumenti="@r.NumDocumenti"
+                                 NumMovimenti="@r.NumMovimenti"
+                                 MostraVendita="@_puoVendita"
+                                 MostraFatturazione="@_puoFatturazione" />
+            </div>
+            <div class="gc-lista__cella">
+                <div class="gc-pills">
+                    @foreach (var t in SplitTipi(r.Tipi))
+                    {
+                        <GcPill Categoria="@t" />
+                    }
+                </div>
+            </div>
+            <div class="gc-lista__cella">
+                <span class="cf-piva">@(r.CF ?? r.PIVA ?? "—")</span>
+            </div>
+        </RigaTemplate>
+
+        <AzioniRiga Context="r">
+            <GcContatti Email="@r.Email" Telefono="@r.Telefono" />
+            @if (Op.PuoScrivere("vendita"))
+            {
+                <GcTastoPower Attivo="@r.Attivo"
+                              OnToggle="@(() => ToggleAttivoAsync(r))" />
+            }
+        </AzioniRiga>
+
+    </GcLista>
+}
+
+@code {
+    private IReadOnlyList<AnagraficaRigaDto>? righe;
+    private List<TipoAnagraficaDto>           tuttiTipi        = [];
+    private string                            search           = "";
+    private string                            tipoFiltro       = "";
+    private bool                              soloAttivi       = true;
+    private bool                              _puoVendita;
+    private bool                              _puoFatturazione;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _puoVendita      = Op.PuoLeggere("vendita");
+        _puoFatturazione = Op.PuoLeggere("fatturazione");
+        tuttiTipi = [.. await Svc.ListaTipiAsync()];
+        await RicaricaAsync();
+    }
+
+    private async Task RicaricaAsync()
+    {
+        try
+        {
+            byte? tipoId = byte.TryParse(tipoFiltro, out var b) ? b : null;
+            righe = await Svc.ListaAsync(
+                string.IsNullOrWhiteSpace(search) ? null : search,
+                tipoId,
+                soloAttivi);
+        }
+        catch
+        {
+            // DbExecutor ha già notificato IAppStatus.Error → StatusBar mostra l'errore
+            righe = [];
+        }
+    }
+
+    private async Task ToggleAttivoAsync(AnagraficaRigaDto r)
+    {
+        // Aggiornamento ottimistico: cambia lo stato in UI immediatamente
+        r.Attivo = !r.Attivo;
+        StateHasChanged();
+        try
+        {
+            await Svc.SetAttivoAsync(r.AnagraficaId, r.Attivo);
+        }
+        catch
+        {
+            // Rollback: riporta lo stato UI al valore precedente
+            r.Attivo = !r.Attivo;
+            StateHasChanged();
+            // Il messaggio di errore è già in StatusBar via IAppStatus
+        }
+    }
+
+    private static string? PrimoTipo(AnagraficaRigaDto r) =>
+        r.Tipi?.Split(',').FirstOrDefault()?.Trim();
+
+    private static IEnumerable<string> SplitTipi(string? tipi) =>
+        tipi?.Split(',').Select(t => t.Trim()).Where(t => t.Length > 0)
+        ?? Enumerable.Empty<string>();
+}

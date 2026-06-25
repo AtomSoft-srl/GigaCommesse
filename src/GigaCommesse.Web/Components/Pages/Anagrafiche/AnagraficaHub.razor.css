@@ -1,0 +1,93 @@
+/* ═══════════════════════════════════════════════════════
+   AnagraficaHub — layout hub anagrafica
+   Tutto via token DS; hardcoded solo dove semantic color
+   non si applica (colori semantici tipo/filo).
+═══════════════════════════════════════════════════════ */
+
+.hub {
+    display:        flex;
+    flex-direction: column;
+    gap:            1.25rem;
+}
+
+/* ── Sezione fili ─────────────────────────────────────── */
+
+.hub__sezione-titolo {
+    font-size:      0.69rem;
+    font-weight:    700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color:          var(--text-soft);
+    margin:         0 0 0.65rem;
+}
+
+.hub__fili-griglia {
+    display:               grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap:                   0.75rem;
+}
+
+
+/* ── Indirizzo ────────────────────────────────────────── */
+
+.hub-indirizzo {
+    display:        flex;
+    flex-direction: column;
+    gap:            0.1rem;
+    padding:        0.5rem 0;
+    border-bottom:  1px solid var(--border);
+}
+
+.hub-indirizzo:last-child { border-bottom: none; }
+
+.hub-indirizzo__tipo {
+    font-size:      0.67rem;
+    font-weight:    600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color:          var(--text-soft);
+}
+
+.hub-indirizzo--principale .hub-indirizzo__tipo {
+    color: var(--accent);
+}
+
+.hub-indirizzo__via  { font-size: 0.88rem; color: var(--text); }
+.hub-indirizzo__citta { font-size: 0.8rem; color: var(--text-soft); }
+
+/* ── Account ──────────────────────────────────────────── */
+
+.hub-account {
+    display:        flex;
+    flex-direction: column;
+    gap:            0.2rem;
+    padding:        0.5rem 0;
+    border-bottom:  1px solid var(--border);
+}
+
+.hub-account:last-child { border-bottom: none; }
+
+.hub-account--inattivo { opacity: 0.5; }
+
+.hub-account__email {
+    font-size:   0.88rem;
+    font-weight: 600;
+    color:       var(--text);
+}
+
+.hub-account__meta {
+    display:   flex;
+    gap:       0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color:     var(--text-soft);
+}
+
+.hub-account__ruolo {
+    font-weight:    600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color:          var(--accent-soft-text);
+}
+
+.hub-account__accesso { color: var(--text-soft); }

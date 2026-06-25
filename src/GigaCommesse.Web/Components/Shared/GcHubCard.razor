@@ -1,0 +1,13 @@
+<div class="gc-hub-card">
+    <div class="gc-hub-card__header">
+        <span class="gc-hub-card__titolo">@Titolo</span>
+    </div>
+    <div class="gc-hub-card__corpo">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public string          Titolo       { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

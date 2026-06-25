@@ -1,0 +1,8 @@
+/* Card e griglia spostate in GcGrigliaCard.razor.css */
+
+.home-titolo {
+    margin-bottom: 1.25rem;
+    font-size:     1.35rem;
+    font-weight:   700;
+    color:         var(--text);
+}

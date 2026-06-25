@@ -1,0 +1,8 @@
+@inject NavigationManager Nav
+
+@code {
+    [Parameter, EditorRequired] public string Page { get; set; } = "/";
+
+    protected override void OnInitialized()
+        => Nav.NavigateTo(Page, forceLoad: false);
+}

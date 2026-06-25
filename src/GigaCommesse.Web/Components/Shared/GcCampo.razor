@@ -1,0 +1,21 @@
+<div class="gc-campo">
+    <label class="gc-campo__label">@Label</label>
+    @if (Aiuto is not null)
+    {
+        <p class="gc-campo__aiuto">@Aiuto</p>
+    }
+    <div class="gc-campo__controllo">
+        @ChildContent
+    </div>
+    @if (!string.IsNullOrEmpty(Ok))
+    {
+        <span class="gc-campo__ok">&#10003; @Ok</span>
+    }
+</div>
+
+@code {
+    [Parameter] public string           Label        { get; set; } = "";
+    [Parameter] public RenderFragment?  Aiuto        { get; set; }
+    [Parameter] public RenderFragment?  ChildContent { get; set; }
+    [Parameter] public string?          Ok           { get; set; }
+}

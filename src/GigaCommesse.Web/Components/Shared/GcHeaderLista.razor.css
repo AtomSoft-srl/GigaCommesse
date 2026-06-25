@@ -1,0 +1,14 @@
+.gc-hl {
+    display:         flex;
+    align-items:     center;
+    justify-content: space-between;
+    gap:             1rem;
+    margin-bottom:   1rem;
+}
+
+.gc-hl__titolo {
+    display:     flex;
+    align-items: center;
+    gap:         0.625rem;
+}
+

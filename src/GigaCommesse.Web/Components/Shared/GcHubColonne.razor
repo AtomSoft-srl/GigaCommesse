@@ -1,0 +1,9 @@
+<div class="gc-hub-colonne">
+    <div class="gc-hub-colonne__main">@Main</div>
+    <div class="gc-hub-colonne__dati">@Dati</div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Main { get; set; }
+    [Parameter] public RenderFragment? Dati { get; set; }
+}

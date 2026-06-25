@@ -1,0 +1,47 @@
+@page "/impostazioni"
+@attribute [Authorize(Policy = "impostazioni:R")]
+@rendermode InteractiveServer
+@using GigaCommesse.Domain.Dtos
+@inject ImpostazioneService ImpSvc
+@inject IAppStatus          AppStatus
+
+<PageTitle>Impostazioni — GigaCommesse</PageTitle>
+
+@if (_voci is null)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else
+{
+    <GcGrigliaCard Voci="_voci" />
+}
+
+@code {
+    private IReadOnlyList<VoceMenuDto>? _voci;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AppStatus.SetTitolo("Impostazioni");
+        try
+        {
+            var aree = await ImpSvc.AreeAsync();
+            _voci = aree
+                .OrderBy(a => a.Ordine)
+                .Select(a => new VoceMenuDto
+                {
+                    VoceMenuId = a.AreaImpostazioneId,
+                    Codice     = a.Codice,
+                    Etichetta  = a.Nome,
+                    Icona      = a.Icona,
+                    Rotta      = $"/impostazioni/area/{a.Codice}",
+                    Ordine     = a.Ordine,
+                    Pronta     = true
+                })
+                .ToList();
+        }
+        catch
+        {
+            _voci = [];
+        }
+    }
+}

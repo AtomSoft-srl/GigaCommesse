@@ -1,0 +1,61 @@
+@page "/{Codice}"
+@rendermode InteractiveServer
+@inject MenuService       MenuSvc
+@inject ICurrentOperatore Op
+@inject IAppStatus        AppStatus
+@inject NavigationManager Nav
+
+<PageTitle>@(_macro?.Etichetta ?? "Area") — GigaCommesse</PageTitle>
+
+@if (_caricamento)
+{
+    <p class="text-muted">Caricamento…</p>
+}
+else if (_macro is null)
+{
+    <p class="text-muted">Sezione non trovata.</p>
+    <a href="/">← Torna alla home</a>
+}
+else
+{
+    <h2 class="area-titolo">@_macro.Etichetta</h2>
+    <GcGrigliaCard Voci="@_figlie" />
+}
+
+@code {
+    [Parameter] public string Codice { get; set; } = "";
+
+    private VoceMenuDto?               _macro       = null;
+    private IReadOnlyList<VoceMenuDto> _figlie      = [];
+    private bool                       _caricamento = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Op.OperatoreId <= 0) { _caricamento = false; return; }
+        try
+        {
+            var tutte = await MenuSvc.PerOperatoreAsync(Op.OperatoreId);
+            _macro = tutte.FirstOrDefault(v =>
+                string.Equals(v.Codice, Codice, StringComparison.OrdinalIgnoreCase)
+                && v.ParentId is null);
+
+            if (_macro is null) { return; }
+
+            // Guard: se l'area ha un codice, verifica che l'operatore abbia almeno la lettura.
+            // La SP filtra già il menu, ma un URL digitato a mano bypassa il menu.
+            if (!string.IsNullOrEmpty(_macro.AreaCodice) && !Op.PuoLeggere(_macro.AreaCodice))
+            {
+                Nav.NavigateTo("/non-autorizzato", forceLoad: false);
+                return;
+            }
+
+            AppStatus.SetTitolo(_macro.Etichetta);
+            _figlie = tutte
+                .Where(v => v.ParentId == _macro.VoceMenuId)
+                .OrderBy(v => v.Ordine)
+                .ToList();
+        }
+        catch { }
+        finally { _caricamento = false; }
+    }
+}

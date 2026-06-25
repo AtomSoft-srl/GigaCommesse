@@ -1,0 +1,42 @@
+@using GigaCommesse.Domain.Dtos
+
+@if (Voci.Count == 0)
+{
+    <p class="text-muted">Nessuna sezione disponibile.</p>
+}
+else
+{
+    <div class="gc-griglia-card">
+        @foreach (var v in Voci)
+        {
+            @if (v.Pronta)
+            {
+                var href = v.Rotta?.TrimStart('/') ?? v.Codice;
+                <a class="gc-card" href="@href">
+                    @if (v.Icona is not null)
+                    {
+                        <i class="bi @v.Icona gc-card__icona" aria-hidden="true"></i>
+                    }
+                    <span class="gc-card__etichetta">@v.Etichetta</span>
+                </a>
+            }
+            else
+            {
+                <div class="gc-card gc-card--non-pronta"
+                     title="Disponibile prossimamente"
+                     aria-disabled="true">
+                    @if (v.Icona is not null)
+                    {
+                        <i class="bi @v.Icona gc-card__icona" aria-hidden="true"></i>
+                    }
+                    <span class="gc-card__etichetta">@v.Etichetta</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<VoceMenuDto> Voci { get; set; } = [];
+}

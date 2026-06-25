@@ -1,0 +1,79 @@
+@inject IAppStatus        AppStatus
+@inject NavigationManager Nav
+@implements IDisposable
+
+<nav class="gc-breadcrumb" aria-label="Percorso">
+    <a class="gc-breadcrumb__home" href="/" title="Home">
+        <i class="ti ti-home-2"></i>
+    </a>
+    @foreach (var (label, idx) in Segmenti.Select((l, i) => (l, i)))
+    {
+        <i class="ti ti-chevron-right gc-breadcrumb__sep" aria-hidden="true"></i>
+        <span class="gc-breadcrumb__seg @(idx == Segmenti.Count - 1 ? "gc-breadcrumb__seg--active" : "")">
+            @label
+        </span>
+    }
+</nav>
+
+@code {
+    private List<string> Segmenti { get; set; } = [];
+
+    protected override void OnInitialized()
+    {
+        AppStatus.OnChange  += OnStatusChanged;
+        Nav.LocationChanged += OnLocationChanged;
+        AggiornaBreadcrumb();
+    }
+
+    private void OnStatusChanged()
+    {
+        if (AppStatus.TitoloPagina is not null)
+            AggiornaBreadcrumb();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void OnLocationChanged(object? _, LocationChangedEventArgs __)
+        => InvokeAsync(() =>
+        {
+            AppStatus.SetTitolo(null);
+            AggiornaBreadcrumb();
+            StateHasChanged();
+        });
+
+    private void AggiornaBreadcrumb()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?')[0];
+        if (string.IsNullOrEmpty(path)) { Segmenti = []; return; }
+
+        var parts = path.Split('/').Where(s => s.Length > 0).ToArray();
+        Segmenti = parts.Select((s, i) =>
+        {
+            if (i == parts.Length - 1 && int.TryParse(s, out _) && AppStatus.TitoloPagina is not null)
+                return AppStatus.TitoloPagina;
+            return MapSegmento(s);
+        }).ToList();
+    }
+
+    private static string MapSegmento(string s) => s switch
+    {
+        "anagrafiche"   => "Anagrafiche",
+        "lead"          => "Lead",
+        "commesse"      => "Commesse",
+        "preventivi"    => "Preventivi",
+        "impostazioni"  => "Impostazioni",
+        "preferenze"    => "Preferenze",
+        "vendita"       => "Vendita",
+        "accesso"       => "Accesso",
+        "new"           => "Nuova",
+        "modifica"      => "Modifica",
+        "aiuto"         => "Aiuto",
+        _ when int.TryParse(s, out _) => s,
+        _               => char.ToUpperInvariant(s[0]) + s[1..],
+    };
+
+    public void Dispose()
+    {
+        AppStatus.OnChange  -= OnStatusChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

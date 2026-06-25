@@ -1,0 +1,71 @@
+<div class="gc-cella-nome">
+    <div class="gc-avatar"
+         style="background: linear-gradient(135deg, @_colorePrimario 0%, @_coloreLuminoso 100%)"
+         aria-hidden="true">
+        @_iniziali
+    </div>
+    <div class="gc-cella-nome__testo">
+        @if (!string.IsNullOrEmpty(Href))
+        {
+            <a class="gc-cella-nome__link" href="@Href">@Denominazione</a>
+        }
+        else
+        {
+            <span class="gc-cella-nome__nome">@Denominazione</span>
+        }
+        @if (!string.IsNullOrEmpty(Meta))
+        {
+            <span class="gc-cella-nome__meta">@Meta</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string  Denominazione    { get; set; } = "";
+    [Parameter] public bool    PersonaGiuridica { get; set; }
+    [Parameter] public string? PrimoTipo        { get; set; }
+    [Parameter] public string? Meta             { get; set; }
+    [Parameter] public string? Href             { get; set; }
+
+    private string _iniziali       = "?";
+    private string _colorePrimario = "#3B855E";
+    private string _coloreLuminoso = "#5BAA78";
+
+    protected override void OnParametersSet()
+    {
+        _iniziali = CalcolaIniziali(Denominazione, PersonaGiuridica);
+        (_colorePrimario, _coloreLuminoso) = ColorePerTipo(PrimoTipo);
+    }
+
+    private static string CalcolaIniziali(string den, bool pg)
+    {
+        if (string.IsNullOrWhiteSpace(den)) return "?";
+
+        if (!pg)
+        {
+            // Persona fisica: iniziale nome + iniziale cognome
+            var parole = den.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parole.Length >= 2
+                ? $"{char.ToUpperInvariant(parole[0][0])}{char.ToUpperInvariant(parole[1][0])}"
+                : char.ToUpperInvariant(parole[0][0]).ToString();
+        }
+
+        // Persona giuridica: prime 2 lettere significative
+        var lettere = den.Where(char.IsLetter).Select(char.ToUpperInvariant).Take(2).ToArray();
+        return lettere.Length >= 2 ? new string(lettere)
+             : lettere.Length == 1 ? lettere[0].ToString()
+             : "?";
+    }
+
+    private static (string primario, string luminoso) ColorePerTipo(string? tipo) =>
+        tipo?.Trim().ToLowerInvariant() switch
+        {
+            "cliente"        => ("#3B855E", "#5BAA78"),
+            "fornitore"      => ("#3C6E9E", "#5A8CC0"),
+            "banca"          => ("#7A5BA8", "#9878C8"),
+            "professionista" => ("#C08327", "#E0A040"),
+            "collaboratore"  => ("#4A8C8C", "#6AACAC"),
+            "agente"         => ("#B5638A", "#D583AA"),
+            _                => ("#3B855E", "#5BAA78"),
+        };
+}

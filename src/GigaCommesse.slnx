@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="GigaCommesse.Api/GigaCommesse.Api.csproj" />
+  <Project Path="GigaCommesse.Data/GigaCommesse.Data.csproj" />
+  <Project Path="GigaCommesse.Domain/GigaCommesse.Domain.csproj" />
+  <Project Path="GigaCommesse.Services/GigaCommesse.Services.csproj" />
+  <Project Path="GigaCommesse.Tests/GigaCommesse.Tests.csproj" />
+  <Project Path="GigaCommesse.Web/GigaCommesse.Web.csproj" />
+</Solution>

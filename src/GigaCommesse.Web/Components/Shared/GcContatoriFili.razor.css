@@ -1,0 +1,41 @@
+.gc-fili {
+    display:   flex;
+    flex-wrap: nowrap;   /* pilloline sempre su una riga, non allargano la cella */
+    align-items: center;
+    gap:       0.2rem;
+    overflow:  hidden;   /* eccesso clippato, non spinge le colonne vicine */
+    min-width: 0;
+}
+
+/* Filo generico — pill cliccabile */
+.gc-filo {
+    display:         inline-flex;
+    align-items:     center;
+    padding:         0.12rem 0.42rem;
+    border-radius:   999px;
+    font-size:       0.67rem;
+    font-weight:     700;
+    white-space:     nowrap;
+    text-decoration: none;
+    line-height:     1.4;
+    transition:      opacity 0.12s;
+}
+
+.gc-filo:hover { opacity: 0.75; text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-filo { transition: none; }
+}
+
+/* Colori per categoria — toni più tenui del dot della pill */
+.gc-filo--ord  { background: #E4F1EB; color: #2A6344; }  /* verde clienti/ordini */
+.gc-filo--prev { background: #E6EEF6; color: #274E73; }  /* blu preventivi      */
+.gc-filo--doc  { background: #F0EBF8; color: #5C4580; }  /* viola documenti      */
+.gc-filo--fatt { background: #FBF0DC; color: #7A5010; }  /* ambra fatture        */
+.gc-filo--mov  { background: #E0F0F0; color: #2D6666; }  /* acqua movimenti      */
+
+/* Placeholder quando nessun filo è visibile */
+.gc-fili__vuoto {
+    color:     var(--text-soft);
+    font-size: 0.85rem;
+}

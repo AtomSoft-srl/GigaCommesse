@@ -1,0 +1,54 @@
+@inject IAppStatus AppStatus
+@inject ILogger<StatusBar> Logger
+@implements IDisposable
+@using System.Runtime.CompilerServices
+
+<div class="sbar__stato @ClassStato">
+    @switch (AppStatus.Stato)
+    {
+        case AppStatoTipo.Loading:
+            <i class="ti ti-loader-2 sbar__spinner"></i>
+            <span>Caricamento…</span>
+            break;
+
+        case AppStatoTipo.Ok:
+            <i class="ti ti-circle-check"></i>
+            <span>@(AppStatus.Messaggio ?? "Fatto")</span>
+            break;
+
+        case AppStatoTipo.Error:
+            <i class="ti ti-alert-triangle"></i>
+            @if (AppStatus.ErrorLink is not null)
+            {
+                <a href="@AppStatus.ErrorLink" class="sbar__errlink">@AppStatus.Messaggio</a>
+            }
+            else
+            {
+                <span>@AppStatus.Messaggio</span>
+            }
+            <button class="sbar__close" @onclick="AppStatus.Clear" title="Chiudi">
+                <i class="ti ti-x"></i>
+            </button>
+            break;
+    }
+</div>
+
+@code {
+    private string ClassStato => AppStatus.Stato switch
+    {
+        AppStatoTipo.Loading => "sbar__stato--loading",
+        AppStatoTipo.Ok      => "sbar__stato--ok",
+        AppStatoTipo.Error   => "sbar__stato--error",
+        _                    => ""
+    };
+
+    protected override void OnInitialized()
+    {
+        Logger.LogDebug("StatusBar: IAppStatus#{Id}", RuntimeHelpers.GetHashCode(AppStatus));
+        AppStatus.OnChange += OnStatusChanged;
+    }
+
+    private void OnStatusChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => AppStatus.OnChange -= OnStatusChanged;
+}

@@ -1,0 +1,35 @@
+.gc-breadcrumb {
+    display:     flex;
+    align-items: center;
+    gap:         .25rem;
+    min-width:   0;
+    overflow:    hidden;
+}
+
+.gc-breadcrumb__home {
+    color:           var(--text-soft);
+    text-decoration: none;
+    display:         flex;
+    align-items:     center;
+    font-size:       1rem;
+    flex-shrink:     0;
+}
+.gc-breadcrumb__home:hover { color: var(--accent); }
+
+.gc-breadcrumb__sep {
+    color:       var(--border);
+    font-size:   .7rem;
+    flex-shrink: 0;
+}
+
+.gc-breadcrumb__seg {
+    color:         var(--text-soft);
+    font-size:     .8125rem;
+    white-space:   nowrap;
+    overflow:      hidden;
+    text-overflow: ellipsis;
+}
+.gc-breadcrumb__seg--active {
+    color:       var(--text);
+    font-weight: 600;
+}

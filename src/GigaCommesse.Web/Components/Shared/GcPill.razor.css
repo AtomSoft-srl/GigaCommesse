@@ -1,0 +1,21 @@
+.gc-pill {
+    display:      inline-flex;
+    align-items:  center;
+    gap:          0.3rem;
+    padding:      0.18rem 0.55rem;
+    border-radius: 999px;
+    background:   var(--accent-soft);
+    color:        var(--accent-soft-text);
+    font-size:    0.69rem;
+    font-weight:  600;
+    white-space:  nowrap;
+    line-height:  1.4;
+}
+
+.gc-pill__dot {
+    width:       6px;
+    height:      6px;
+    min-width:   6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
