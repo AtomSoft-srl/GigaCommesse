@@ -1,0 +1,37 @@
+# ===== Build .NET =====
+bin/
+obj/
+*.user
+*.suo
+.vs/
+artifacts/
+
+# ===== SEGRETI — non committare MAI (protezione futura, anche se oggi puliti) =====
+# appsettings di ambiente possono contenere segreti: esclusi per precauzione.
+# Il file base appsettings.json (oggi pulito: solo Logging+AllowedHosts) e' tracciato.
+appsettings.Development.json
+appsettings.Production.json
+appsettings.*.local.json
+*.local.json
+.env
+.env.*
+# chiavi e certificati
+*.pfx
+*.key
+*.pem
+*.p12
+# eventuali dump segreti
+secrets.json
+**/secrets/
+
+# ===== Sistema / editor =====
+*.log
+Thumbs.db
+.DS_Store
+*.tmp
+~$*
+
+# ===== Test / coverage =====
+[Tt]est[Rr]esults/
+coverage/
+*.coverage
