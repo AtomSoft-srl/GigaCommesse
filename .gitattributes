@@ -1,0 +1,13 @@
+# Normalizza line endings: LF nel repo, CRLF in checkout Windows
+* text=auto eol=lf
+*.cs  text eol=lf
+*.md  text eol=lf
+*.ps1 text eol=lf
+*.sql text eol=lf
+*.json text eol=lf
+
+# Binari
+*.pfx binary
+*.png binary
+*.jpg binary
+*.ico binary
