@@ -27,7 +27,7 @@ public sealed class BrandingDto
 public sealed class BrandingVersioneDto
 {
     public string? Versione { get; set; }
-    public string? DataPubblicazione { get; set; } // string di proposito: non ci calcoliamo, evita trappole di formato
+    public DateTime? DataPubblicazione { get; set; } // ISO 8601 dall'Api -> DateTime? deserializza pulito; il markup la formatta dd/MM/yyyy
     public string? DescrizioneMini { get; set; }
     public string? DescrizioneEstesa { get; set; }
 }

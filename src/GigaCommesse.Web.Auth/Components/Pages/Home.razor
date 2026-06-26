@@ -1,5 +1,6 @@
 @page "/"
-<PageTitle>Web.Auth</PageTitle>
+@inject NavigationManager Nav
 
-<h1>Web.Auth attiva</h1>
-<p>Shell di login GigaSolar. Branding e accesso in arrivo (B1b).</p>
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/accesso");
+}
