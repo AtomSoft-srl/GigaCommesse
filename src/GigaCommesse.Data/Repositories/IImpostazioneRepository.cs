@@ -18,4 +18,7 @@ public interface IImpostazioneRepository
 
     // scrive un valore sul contesto dell'operatore
     Task SetAsync(string chiave, string valore, string? forzatura, int operatoreId, int tenantId, string? ip, string? userAgent, CancellationToken ct = default);
+
+    // lista chiavi whitelist pre-login dalla radice (sp_Impostazione_BrandingPubblico)
+    Task<IReadOnlyList<BrandingVoceDto>> GetBrandingPubblicoAsync(CancellationToken ct = default);
 }

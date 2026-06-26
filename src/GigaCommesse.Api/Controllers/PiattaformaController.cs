@@ -19,13 +19,16 @@ public sealed class PiattaformaController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Branding(CancellationToken ct)
     {
-        var logoUrl = await _imp.GetValorePiattaformaAsync("logo.login", ct);
-        if (string.IsNullOrWhiteSpace(logoUrl))
-            logoUrl = await _imp.GetValorePiattaformaAsync("logo.aziendale", ct);
+        var voci  = await _imp.GetBrandingPubblicoAsync(ct);
+        var dizio = voci.ToDictionary(v => v.Chiave, v => v.Valore, StringComparer.OrdinalIgnoreCase);
 
-        var otpIntervalloSecondi = await _imp.GetValorePiattaformaAsync("otp.intervallo_secondi", ct);
-        var tema = await _imp.GetValorePiattaformaAsync("tema.default", ct); // risolto dalla radice via cascata
-        var versione = await _ver.GetCorrenteAsync(ct);
+        string? Val(string k) => dizio.TryGetValue(k, out var v) ? v : null;
+
+        // regola di business: logo.login ha precedenza; fallback logo.aziendale
+        var logoUrl              = !string.IsNullOrWhiteSpace(Val("logo.login")) ? Val("logo.login") : Val("logo.aziendale");
+        var otpIntervalloSecondi = Val("otp.intervallo_secondi");
+        var tema                 = Val("tema.default");
+        var versione             = await _ver.GetCorrenteAsync(ct);
 
         return Ok(new { logoUrl, otpIntervalloSecondi, tema, versione });
     }

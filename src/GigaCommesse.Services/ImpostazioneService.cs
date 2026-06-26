@@ -39,4 +39,8 @@ public sealed class ImpostazioneService
     // scrittura sul contesto dell'operatore
     public Task SetValoreAsync(string chiave, string valore, int operatoreId, string? forzatura = null, CancellationToken ct = default)
         => _repo.SetAsync(chiave, valore, forzatura, operatoreId, _op.TenantId, _op.Ip, null, ct);
+
+    // chiavi whitelist pre-login dalla radice (per PiattaformaController)
+    public Task<IReadOnlyList<BrandingVoceDto>> GetBrandingPubblicoAsync(CancellationToken ct = default)
+        => _repo.GetBrandingPubblicoAsync(ct);
 }

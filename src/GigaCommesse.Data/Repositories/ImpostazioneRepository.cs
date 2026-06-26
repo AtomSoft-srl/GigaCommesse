@@ -76,6 +76,17 @@ public sealed class ImpostazioneRepository : IImpostazioneRepository
     public Task<IReadOnlyList<AreaImpostazioneDto>> AreeAsync(CancellationToken ct = default)
         => _exec.SpListaAsync<AreaImpostazioneDto>("sp_AreaImpostazione_Lista", null, ct: ct);
 
+    public Task<IReadOnlyList<BrandingVoceDto>> GetBrandingPubblicoAsync(CancellationToken ct = default)
+        => _exec.QueryMultipleAsync<IReadOnlyList<BrandingVoceDto>>(
+            "dbo.sp_Impostazione_BrandingPubblico", null,
+            async grid =>
+            {
+                var righe = (await grid.ReadAsync<BrandingVoceDto>()).AsList();
+                await _exec.CheckContractAsync(grid);   // RS finale = contract (Status/Messaggio)
+                return righe;
+            },
+            silent: true, ct: ct);
+
     public async Task SetAsync(string chiave, string valore, string? forzatura, int operatoreId, int tenantId, string? ip, string? userAgent, CancellationToken ct = default)
     {
         var contestoId = await ContestoOperatoreAsync(operatoreId, tenantId, ct);
