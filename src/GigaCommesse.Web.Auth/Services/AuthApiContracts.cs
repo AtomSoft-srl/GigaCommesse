@@ -21,6 +21,7 @@ public sealed class BrandingDto
 {
     public string? LogoUrl { get; set; }
     public string? OtpIntervalloSecondi { get; set; } // string sul wire -> int.TryParse lato consumo
+    public string? Tema { get; set; }
     public BrandingVersioneDto? Versione { get; set; }
 }
 

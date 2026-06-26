@@ -1,5 +1,8 @@
+@using GigaCommesse.Web.Auth.Services
+@inject IBrandingApiClient BrandingApi
+
 <!DOCTYPE html>
-<html lang="it" data-theme="ardesia">
+<html lang="it" data-theme="@_tema">
 
 <head>
     <meta charset="utf-8" />
@@ -25,3 +28,14 @@
 </body>
 
 </html>
+
+@code {
+    private string _tema = "ardesia"; // guardia anti-pagina-bianca se Api irraggiungibile; NON il default (quello e' nel resolver)
+
+    protected override async Task OnInitializedAsync()
+    {
+        var branding = await BrandingApi.GetBrandingAsync();
+        if (!string.IsNullOrWhiteSpace(branding?.Tema))
+            _tema = branding.Tema;
+    }
+}
