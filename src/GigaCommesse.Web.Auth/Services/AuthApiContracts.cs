@@ -31,3 +31,9 @@ public sealed class BrandingVersioneDto
     public string? DescrizioneMini { get; set; }
     public string? DescrizioneEstesa { get; set; }
 }
+
+// /api/exchange/generate — risposta { code, scadenza }. Ci serve solo il code.
+public sealed class ExchangeGeneraEsito
+{
+    public string? Code { get; set; }
+}

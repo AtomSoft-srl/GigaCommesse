@@ -12,6 +12,8 @@ var apiBase = builder.Configuration["Services:ApiBase"]
     ?? throw new InvalidOperationException("Config 'Services:ApiBase' mancante.");
 builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(c => c.BaseAddress = new Uri(apiBase));
 builder.Services.AddHttpClient<IBrandingApiClient, BrandingApiClient>(c => c.BaseAddress = new Uri(apiBase));
+builder.Services.AddHttpClient<IExchangeApiClient, ExchangeApiClient>(c => c.BaseAddress = new Uri(apiBase));
+builder.Services.AddSingleton<SsoReturnResolver>();
 
 var app = builder.Build();
 

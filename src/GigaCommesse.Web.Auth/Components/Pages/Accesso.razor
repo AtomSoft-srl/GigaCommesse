@@ -8,6 +8,9 @@
 @inject IBrandingApiClient   BrandingApi
 @inject IJSRuntime           JS
 @inject IHttpContextAccessor Http
+@inject IExchangeApiClient   ExchangeApi
+@inject SsoReturnResolver    Returns
+@inject NavigationManager    Nav
 
 <div class="accesso-card">
     <div class="accesso-logo">
@@ -105,7 +108,7 @@
             Cambia email
         </button>
 
-        @* B2-seam: oggi mostra l'esito; qui entrera' il rimbalzo SSO (genera code -> redirect ?code=). *@
+        @* Esito standalone (nessun ?return=). Col ?return=<id> il rimbalzo porta via prima di mostrarlo. *@
         @if (loginToken is not null)
         {
             <div class="accesso-info mb-3">Accesso riuscito — JWT ottenuto.</div>
@@ -141,7 +144,8 @@
 </div>
 
 @code {
-    [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
+    [SupplyParameterFromQuery(Name = "err")]    public string? Err    { get; set; }
+    [SupplyParameterFromQuery(Name = "return")] public string? Return { get; set; }
 
     private int      passo       = 1;
     private string   emailInput  = "";
@@ -286,6 +290,7 @@
             if (esito.Ok)
             {
                 loginToken = esito.Token;
+                await RimbalzaAsync();
             }
             else
             {
@@ -302,6 +307,33 @@
         {
             caricamento = false;
         }
+    }
+
+    // ── Rimbalzo SSO (B2) ─────────────────────────────────────────────
+    // Ottenuto il JWT: se c'e' una faccia chiamante (?return=<id>) si genera un exchange-code monouso
+    // e si rimbalza al SUO callback con ?code=. Il JWT non viaggia mai nell'URL. La destinazione viene
+    // dalla config (Sso:Returns), mai dalla query: open-redirect impossibile per costruzione.
+    private async Task RimbalzaAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Return))
+            return; // login standalone (nessun chiamante): resta l'esito a video
+
+        if (!Returns.TryResolve(Return, out var dest))
+        {
+            errore = "Destinazione di ritorno non ammessa.";
+            loginToken = null; // niente code verso un return non configurato
+            return;
+        }
+
+        var code = await ExchangeApi.GeneraCodeAsync(loginToken!, dest.TargetApp);
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            errore = "Impossibile completare l'accesso. Riprova.";
+            return;
+        }
+
+        var sep = dest.CallbackUrl.Contains('?') ? '&' : '?';
+        Nav.NavigateTo($"{dest.CallbackUrl}{sep}code={Uri.EscapeDataString(code)}", forceLoad: true);
     }
 
     // -- Navigazione / input --
