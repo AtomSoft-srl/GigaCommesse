@@ -24,8 +24,9 @@ public sealed class PiattaformaController : ControllerBase
             logoUrl = await _imp.GetValorePiattaformaAsync("logo.aziendale", ct);
 
         var otpIntervalloSecondi = await _imp.GetValorePiattaformaAsync("otp.intervallo_secondi", ct);
+        var tema = await _imp.GetValorePiattaformaAsync("tema.default", ct); // risolto dalla radice via cascata
         var versione = await _ver.GetCorrenteAsync(ct);
 
-        return Ok(new { logoUrl, otpIntervalloSecondi, versione });
+        return Ok(new { logoUrl, otpIntervalloSecondi, tema, versione });
     }
 }
