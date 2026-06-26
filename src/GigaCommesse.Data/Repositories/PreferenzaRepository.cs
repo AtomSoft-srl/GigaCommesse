@@ -10,11 +10,11 @@ public sealed class PreferenzaRepository : IPreferenzaRepository
 
     public Task<IReadOnlyList<PreferenzaDto>> ListaAsync(int operatoreId)
         => _exec.SpListaAsync<PreferenzaDto>(
-               "dbo.sp_PreferenzaOperatore_Lista",
+               "AUTH.sp_PreferenzaOperatore_Lista",
                new { OperatoreId = operatoreId });
 
     public async Task SetAsync(int operatoreId, string chiave, string valore)
         => await _exec.SpContractAsync(
-               "dbo.sp_PreferenzaOperatore_Set",
+               "AUTH.sp_PreferenzaOperatore_Set",
                new { OperatoreId = operatoreId, Chiave = chiave, Valore = valore });
 }

@@ -12,21 +12,21 @@ public sealed class AuthRepository : IAuthRepository
 
     public async Task<OtpRispostaDto> RichiediOtpAsync(string email, string? ip)
         => await _exec.SpSingletonAsync<OtpRispostaDto>(
-               "dbo.sp_Auth_RichiediOtp",
+               "AUTH.sp_Auth_RichiediOtp",
                new { Email = email, Ip = ip },
                silent: true)
            ?? throw new InvalidOperationException("sp_Auth_RichiediOtp: nessuna riga restituita.");
 
     public async Task<VerificaOtpDto> VerificaOtpAsync(string email, string codice, string? ip)
         => await _exec.SpSingletonAsync<VerificaOtpDto>(
-               "dbo.sp_Auth_VerificaOtp",
+               "AUTH.sp_Auth_VerificaOtp",
                new { Email = email, Codice = codice, Ip = ip },
                silent: true)
            ?? throw new InvalidOperationException("sp_Auth_VerificaOtp: nessuna riga restituita.");
 
     public Task<(SessioneDto Sessione, IReadOnlyList<PermessoDto> Permessi)> GetSessioneAsync(string token)
         => _exec.QueryMultipleAsync<(SessioneDto, IReadOnlyList<PermessoDto>)>(
-               "dbo.sp_Auth_Sessione",
+               "AUTH.sp_Auth_Sessione",
                new { Token = token },
                async grid =>
                {
@@ -49,12 +49,12 @@ public sealed class AuthRepository : IAuthRepository
 
     public async Task LogoutAsync(string token, string? ip)
         => await _exec.SpContractAsync(
-               "dbo.sp_Auth_Logout",
+               "AUTH.sp_Auth_Logout",
                new { Token = token, Ip = ip });
 
     public Task<PolicyAuthDto?> GetPolicyAuthAsync(int operatoreId)
         => _exec.QueryMultipleAsync<PolicyAuthDto?>(
-               "dbo.sp_Policy_AuthEffettivo",
+               "AUTH.sp_Policy_AuthEffettivo",
                new { OperatoreId = operatoreId },
                async grid =>
                {
