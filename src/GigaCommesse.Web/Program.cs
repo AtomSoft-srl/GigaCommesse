@@ -14,12 +14,25 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+var authBase = builder.Configuration["Services:AuthBase"]
+    ?? throw new InvalidOperationException("Services:AuthBase mancante in configurazione.");
+var returnId = builder.Configuration["Services:ReturnId"]
+    ?? throw new InvalidOperationException("Services:ReturnId mancante in configurazione.");
+
+// Unico costruttore dell'URL di login SSO: authBase + return-id, entrambi da config.
+// Usato da: OnRedirectToLogin (cookie), /accesso/esci, i fallback di /sso/callback.
+string UrlLoginSso() => $"{authBase}/accesso?return={returnId}";
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
-        o.LoginPath = "/accesso";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict;
+        o.Events.OnRedirectToLogin = ctx =>
+        {
+            ctx.Response.Redirect(UrlLoginSso());
+            return Task.CompletedTask;
+        };
     });
 
 builder.Services.AddAuthorization(o =>
@@ -27,7 +40,7 @@ builder.Services.AddAuthorization(o =>
     o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 
     // Policy granulari basate sul claim "perm" scritto al login (es. "impostazioni:R", "impostazioni:W").
-    // W implica R: la normalizzazione in /accesso/conferma aggiunge già entrambi i claim quando Permesso='W'.
+    // W implica R: CostruisciPrincipalCookie aggiunge gia' il claim R quando Permesso='W'.
     o.AddPolicy("impostazioni:R", p => p.RequireAuthenticatedUser()
         .RequireAssertion(ctx => ctx.User.Claims
             .Any(c => c.Type == "perm" &&
@@ -72,46 +85,6 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AllowAnonymous();
 
-// Cookie creation: Blazor Server non può chiamare SignInAsync dal circuito SignalR
-app.MapPost("/accesso/conferma", async (
-    HttpContext ctx,
-    IAuthRepository authRepo,
-    ILoggerFactory logFac) =>
-{
-    var log   = logFac.CreateLogger("Accesso.Conferma");
-    var token = ctx.Request.Form["token"].FirstOrDefault()?.Trim();
-    if (string.IsNullOrEmpty(token))
-        return Results.Redirect("/accesso?err=Token+mancante");
-
-    try
-    {
-        var (sessione, permessi) = await authRepo.GetSessioneAsync(token);
-        var policy = await authRepo.GetPolicyAuthAsync(sessione.OperatoreId);
-
-        // Log per diagnostica: mostra esattamente cosa torna dal DB
-        log.LogInformation(
-            "Login OperatoreId={Id} Ruolo={Ruolo} PermessiCount={N} Permessi=[{P}]",
-            sessione.OperatoreId,
-            sessione.Ruolo,
-            permessi.Count,
-            string.Join(", ", permessi.Select(p => $"'{p.Area}':{p.Permesso}")));
-
-        var principal = CostruisciPrincipalCookie(sessione, token, ctx.Connection.RemoteIpAddress?.ToString(), policy, permessi);
-        var props     = new AuthenticationProperties
-        {
-            ExpiresUtc   = new DateTimeOffset(sessione.ScadenzaSessione, TimeSpan.Zero),
-            IsPersistent = true
-        };
-
-        await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, props);
-        return Results.Redirect("/");
-    }
-    catch (Exception ex)
-    {
-        log.LogError(ex, "Errore in /accesso/conferma: {Msg}", ex.Message);
-        return Results.Redirect("/accesso?err=Sessione+non+valida");
-    }
-}).AllowAnonymous().DisableAntiforgery();
 
 app.MapGet("/accesso/esci", async (HttpContext ctx, IAuthRepository authRepo) =>
 {
@@ -120,21 +93,20 @@ app.MapGet("/accesso/esci", async (HttpContext ctx, IAuthRepository authRepo) =>
     if (token is not null)
         try { await authRepo.LogoutAsync(token, ip); } catch { }
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-    return Results.Redirect("/accesso");
+    return Results.Redirect(UrlLoginSso());
 }).AllowAnonymous();
 
-// SSO callback — C1: secondo percorso d'ingresso (Web.Auth genera code, Web lo consuma server-to-server).
-// /accesso/conferma resta vivo (C2 lo spegnera'). Il JWT non compare mai nel Web ne' nel browser.
+// SSO callback — C1/C2: unico percorso d'ingresso (Web.Auth genera code, Web lo consuma server-to-server).
 app.MapGet("/sso/callback", async (
     string? code,
     IExchangeValidateClient exchange,
     IAuthRepository authRepo,
     HttpContext http) =>
 {
-    if (string.IsNullOrWhiteSpace(code)) return Results.Redirect("/accesso");
+    if (string.IsNullOrWhiteSpace(code)) return Results.Redirect(UrlLoginSso());
 
     var r = await exchange.ValidateAsync(code, http.RequestAborted);
-    if (string.IsNullOrEmpty(r?.Gigatoken)) return Results.Redirect("/accesso");
+    if (string.IsNullOrEmpty(r?.Gigatoken)) return Results.Redirect(UrlLoginSso());
 
     try
     {
@@ -152,16 +124,15 @@ app.MapGet("/sso/callback", async (
     }
     catch
     {
-        return Results.Redirect("/accesso");
+        return Results.Redirect(UrlLoginSso());
     }
 }).AllowAnonymous();
 
 app.Run();
 
 // Costruisce il ClaimsPrincipal del cookie da sessione + permessi.
-// Usato da /accesso/conferma (percorso classico) e da /sso/callback (percorso SSO).
-// Stessa identita', stessi claim, stesso scheme: il consumo (BlazorServerPrincipalProvider,
-// CurrentOperatoreFromClaims) e' identico indipendentemente dal percorso d'ingresso.
+// Usato da /sso/callback. Stessa identita', stessi claim, stesso scheme: il consumo
+// (BlazorServerPrincipalProvider, CurrentOperatoreFromClaims) e' agnostico al percorso d'ingresso.
 static ClaimsPrincipal CostruisciPrincipalCookie(
     SessioneDto sessione, string gigatoken, string? ip,
     PolicyAuthDto? policy, IReadOnlyList<PermessoDto> permessi)

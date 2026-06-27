@@ -1,6 +1,11 @@
 @inject NavigationManager Nav
+@inject IConfiguration    Config
 
 @code {
     protected override void OnInitialized()
-        => Nav.NavigateTo("/accesso", forceLoad: true);
+    {
+        var authBase = Config["Services:AuthBase"]!;
+        var returnId = Config["Services:ReturnId"]!;
+        Nav.NavigateTo($"{authBase}/accesso?return={returnId}", forceLoad: true);
+    }
 }
