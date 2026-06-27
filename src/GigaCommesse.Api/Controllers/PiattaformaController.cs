@@ -57,8 +57,14 @@ public sealed class PiattaformaController : ControllerBase
                 async grid =>
                 {
                     var riga = await grid.ReadFirstOrDefaultAsync<SsoReturnDto>();
-                    await _db.CheckContractAsync(grid);  // Status != 0 → SpStatusException
-                    return riga;                         // null se 0 righe (ma SP torna 50301 in quel caso)
+                    if (grid.IsConsumed)
+                    {
+                        // error-path: SP ha emesso solo il contract (1 RS). Dapper lo ha mappato in riga
+                        // (Status/Messaggio popolati, ReturnId/CallbackUrl/TargetApp vuoti). Rilancia.
+                        throw new SpStatusException(riga?.Status ?? -1, riga?.Messaggio);
+                    }
+                    await _db.CheckContractAsync(grid);  // rs1 = contract; Status!=0 → SpStatusException
+                    return riga;
                 },
                 ct: ct);
         }
