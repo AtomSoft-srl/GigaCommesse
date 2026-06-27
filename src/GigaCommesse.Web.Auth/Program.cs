@@ -13,7 +13,7 @@ var apiBase = builder.Configuration["Services:ApiBase"]
 builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(c => c.BaseAddress = new Uri(apiBase));
 builder.Services.AddHttpClient<IBrandingApiClient, BrandingApiClient>(c => c.BaseAddress = new Uri(apiBase));
 builder.Services.AddHttpClient<IExchangeApiClient, ExchangeApiClient>(c => c.BaseAddress = new Uri(apiBase));
-builder.Services.AddSingleton<SsoReturnResolver>();
+builder.Services.AddHttpClient<ISsoReturnApiClient, SsoReturnApiClient>(c => c.BaseAddress = new Uri(apiBase));
 
 var app = builder.Build();
 

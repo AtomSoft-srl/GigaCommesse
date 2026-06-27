@@ -33,6 +33,14 @@ public sealed class BrandingVersioneDto
     public string? DescrizioneEstesa { get; set; }
 }
 
+// /api/piattaforma/sso-return — 200: dest ammessa; 404: non ammessa. ReturnId incluso per tracciabilita'.
+public sealed class SsoReturnDto
+{
+    public string ReturnId    { get; set; } = "";
+    public string CallbackUrl { get; set; } = "";
+    public string TargetApp   { get; set; } = "";
+}
+
 // /api/exchange/generate — risposta { code, scadenza }. Ci serve solo il code.
 public sealed class ExchangeGeneraEsito
 {

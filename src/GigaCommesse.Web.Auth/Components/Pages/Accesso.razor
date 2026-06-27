@@ -9,7 +9,7 @@
 @inject IJSRuntime           JS
 @inject IHttpContextAccessor Http
 @inject IExchangeApiClient   ExchangeApi
-@inject SsoReturnResolver    Returns
+@inject ISsoReturnApiClient  SsoReturnApi
 @inject NavigationManager    Nav
 
 <div class="accesso-card">
@@ -157,6 +157,7 @@
     private string?  ip;
     private string?  _logoUrl;
 
+    private SsoReturnDto?        _destSso;     // risolto in OnInitializedAsync se Return e' valorizzato; null = non ammesso
     private BrandingVersioneDto? versione;
     private bool                 novitaAperta;
 
@@ -176,6 +177,15 @@
         if (int.TryParse(branding?.OtpIntervalloSecondi, out var parsed) && parsed > 0)
             _intervalloCooldown = parsed;
         versione = branding?.Versione;
+
+        // DOOR-CHECK: se c'e' un ?return, deve essere in whitelist PRIMA di mostrare il form.
+        // Cosi' non si invia OTP ne' si autentica verso destinazioni non ammesse.
+        if (!string.IsNullOrWhiteSpace(Return))
+        {
+            _destSso = await SsoReturnApi.ResolveAsync(Return);
+            if (_destSso is null)
+                errore = "Destinazione di ritorno non ammessa.";
+        }
     }
 
     private void ToggleNovita() => novitaAperta = !novitaAperta;
@@ -312,28 +322,28 @@
     // ── Rimbalzo SSO (B2) ─────────────────────────────────────────────
     // Ottenuto il JWT: se c'e' una faccia chiamante (?return=<id>) si genera un exchange-code monouso
     // e si rimbalza al SUO callback con ?code=. Il JWT non viaggia mai nell'URL. La destinazione viene
-    // dalla config (Sso:Returns), mai dalla query: open-redirect impossibile per costruzione.
+    // dal DB (via Api), validata alla porta (OnInitializedAsync): open-redirect impossibile per costruzione.
     private async Task RimbalzaAsync()
     {
         if (string.IsNullOrWhiteSpace(Return))
             return; // login standalone (nessun chiamante): resta l'esito a video
 
-        if (!Returns.TryResolve(Return, out var dest))
+        if (_destSso is null) // difesa: bloccato in OnInitializedAsync, ma fail-closed
         {
             errore = "Destinazione di ritorno non ammessa.";
-            loginToken = null; // niente code verso un return non configurato
+            loginToken = null;
             return;
         }
 
-        var code = await ExchangeApi.GeneraCodeAsync(loginToken!, dest.TargetApp);
+        var code = await ExchangeApi.GeneraCodeAsync(loginToken!, _destSso.TargetApp);
         if (string.IsNullOrWhiteSpace(code))
         {
             errore = "Impossibile completare l'accesso. Riprova.";
             return;
         }
 
-        var sep = dest.CallbackUrl.Contains('?') ? '&' : '?';
-        Nav.NavigateTo($"{dest.CallbackUrl}{sep}code={Uri.EscapeDataString(code)}", forceLoad: true);
+        var sep = _destSso.CallbackUrl.Contains('?') ? '&' : '?';
+        Nav.NavigateTo($"{_destSso.CallbackUrl}{sep}code={Uri.EscapeDataString(code)}", forceLoad: true);
     }
 
     // -- Navigazione / input --
