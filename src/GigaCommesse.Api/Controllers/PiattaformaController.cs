@@ -36,10 +36,10 @@ public sealed class PiattaformaController : ControllerBase
         return Ok(new { logoUrl, otpIntervalloSecondi, tema, versione });
     }
 
-    // Risolve la return-whitelist SSO (door-check di Web.Auth, via HTTP — la faccia non tocca il DB).
-    // Wrapper su AUTH.sp_SsoReturn_Risolvi: rs DATI (0/1 riga) + rs STATO (Status/Messaggio).
-    // 50301 = destinazione non ammessa → 404 (risorsa non trovata, NON 401/500). Messaggio HTTP neutro;
-    // il testo UX "non ammessa" e' di Web.Auth (gerarchia di visibilita': una verita', N proiezioni).
+    // Risolve il tenant SSO dall'host (door-check di Web.Auth, via HTTP — la faccia non tocca il DB).
+    // Il query-param 'returnId' resta invariato (contratto con Web.Auth); il suo VALORE e' ora un host.
+    // Wrapper su AUTH.sp_TenantDominio_Risolvi: rs DATI + rs STATO (Pattern A).
+    // 50301 = host non ammesso → 404. Messaggio HTTP neutro (testo UX e' di Web.Auth).
     [HttpGet("sso-return")]
     [AllowAnonymous]
     public async Task<IActionResult> SsoReturn([FromQuery] string? returnId, CancellationToken ct)
@@ -47,20 +47,20 @@ public sealed class PiattaformaController : ControllerBase
         if (string.IsNullOrWhiteSpace(returnId))
             return BadRequest(new { errore = "returnId richiesto" });
 
-        SsoReturnDto? dest;
+        TenantDominioDto? dest;
         try
         {
-            // NON silent: voglio distinguere 50301 (atteso) da errori veri. silent appiattirebbe tutto a null.
-            dest = await _db.QueryMultipleAsync<SsoReturnDto?>(
-                "AUTH.sp_SsoReturn_Risolvi",
-                new { ReturnId = returnId },
+            // NON silent: voglio distinguere 50301 (atteso) da errori veri.
+            dest = await _db.QueryMultipleAsync<TenantDominioDto?>(
+                "AUTH.sp_TenantDominio_Risolvi",
+                new { Host = returnId },                   // il valore di returnId E' l'host
                 async grid =>
                 {
-                    var riga = await grid.ReadFirstOrDefaultAsync<SsoReturnDto>();
+                    var riga = await grid.ReadFirstOrDefaultAsync<TenantDominioDto>();
                     if (grid.IsConsumed)
                     {
-                        // error-path: SP ha emesso solo il contract (1 RS). Dapper lo ha mappato in riga
-                        // (Status/Messaggio popolati, ReturnId/CallbackUrl/TargetApp vuoti). Rilancia.
+                        // error-path: SP ha emesso solo il contract (1 RS).
+                        // (Status/Messaggio popolati, Dominio/CallbackUrl vuoti). Rilancia.
                         throw new SpStatusException(riga?.Status ?? -1, riga?.Messaggio);
                     }
                     await _db.CheckContractAsync(grid);  // rs1 = contract; Status!=0 → SpStatusException
@@ -70,14 +70,21 @@ public sealed class PiattaformaController : ControllerBase
         }
         catch (SpStatusException ex) when (ex.Status == 50301)
         {
-            // destinazione non in whitelist o disattivata: caso ATTESO, non un errore tecnico.
+            // host non registrato o disattivato: caso ATTESO, non un errore tecnico.
             return NotFound(new { errore = "Destinazione SSO non ammessa" });
         }
-        // altri SpStatusException (es. 50001) emergono — non mascherati da 404.
 
         if (dest is null)
             return NotFound(new { errore = "Destinazione SSO non ammessa" });
 
-        return Ok(new { returnId = dest.ReturnId, callbackUrl = dest.CallbackUrl, targetApp = dest.TargetApp });
+        // CallbackUrl + TargetApp = consumati dal tubo SSO (Accesso.razor.RimbalzaAsync), INVARIATO.
+        // TenantId + ContestoId = innesto AvviaSessione (prossimo pezzo).
+        return Ok(new {
+            returnId    = dest.Dominio,
+            callbackUrl = dest.CallbackUrl,
+            targetApp   = dest.TargetApp,
+            tenantId    = dest.TenantId,
+            contestoId  = dest.ContestoId,
+        });
     }
 }

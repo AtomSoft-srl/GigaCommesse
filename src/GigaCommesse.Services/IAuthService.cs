@@ -13,4 +13,9 @@ public interface IAuthService
     /// </summary>
     Task<(bool Ok, string? Errore, SessioneFirmataDto? Dati)> VerificaOtpECaricaAsync(
         string email, string codice, string? ip);
+
+    Task<(bool Ok, string? Errore, SessioneFirmataDto? Dati)> VerificaPasswordECaricaAsync(
+        string email, string password, string? ip);
+
+    Task<(bool Ok, string? Errore)> ImpostaPasswordAsync(int identitaId, string password, string? ip);
 }

@@ -111,7 +111,9 @@ app.MapGet("/sso/callback", async (
     try
     {
         var (sessione, permessi) = await authRepo.GetSessioneAsync(r.Gigatoken);
-        var policy    = await authRepo.GetPolicyAuthAsync(sessione.OperatoreId);
+        var policy    = sessione.IdentitaId.HasValue
+            ? await authRepo.GetPolicyAuthAsync(sessione.IdentitaId.Value)
+            : null;
         var principal = CostruisciPrincipalCookie(
             sessione, r.Gigatoken, http.Connection.RemoteIpAddress?.ToString(), policy, permessi);
         var props = new AuthenticationProperties
@@ -148,6 +150,8 @@ static ClaimsPrincipal CostruisciPrincipalCookie(
         new("giga-anagrafica-id", sessione.AnagraficaId?.ToString() ?? ""),
         new("giga-tenant-id",     sessione.TenantId.ToString()),
         new("giga-is-master",     sessione.IsMaster ? "1" : "0"),
+        new("giga-identita-id",   sessione.IdentitaId?.ToString() ?? ""),
+        new("giga-livello",       sessione.Livello.ToString()),
     };
 
     if (sessione.Ruolo is not null)

@@ -106,7 +106,9 @@ public sealed class ExchangeController : ControllerBase
         try
         {
             var (sessione, _) = await _authRepo.GetSessioneAsync(esito.Token);
-            var policy        = await _authRepo.GetPolicyAuthAsync(sessione.OperatoreId);
+            var policy        = sessione.IdentitaId.HasValue
+                ? await _authRepo.GetPolicyAuthAsync(sessione.IdentitaId.Value)
+                : null;
             var authLevel     = policy?.LivelloEffettivo ?? "otp";
             var jwt           = _jwt.GeneraToken(sessione, esito.Token, ip, authLevel);
             // gigatoken: session token grezzo (giga-token) per le facce IN-PROCESS co-locate con Api/DB (es. Web/atom in C1).

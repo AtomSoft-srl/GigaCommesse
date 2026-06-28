@@ -7,12 +7,14 @@ using GigaCommesse.Domain.Exceptions;
 public sealed class AuthService : IAuthService
 {
     private readonly IAuthRepository _authRepo;
-    private readonly IMailService _mail;
+    private readonly IMailService    _mail;
+    private readonly IPasswordHasher _hasher;
 
-    public AuthService(IAuthRepository authRepo, IMailService mail)
+    public AuthService(IAuthRepository authRepo, IMailService mail, IPasswordHasher hasher)
     {
         _authRepo = authRepo;
-        _mail = mail;
+        _mail     = mail;
+        _hasher   = hasher;
     }
 
     public async Task<(bool Ok, int Status, string? Errore)> RichiediOtpAsync(string email, string? ip)
@@ -29,8 +31,8 @@ public sealed class AuthService : IAuthService
             return (false, ex.Status, ex.Message);
         }
 
-        var policy = risposta.OperatoreId.HasValue
-            ? await _authRepo.GetPolicyAuthAsync(risposta.OperatoreId.Value)
+        var policy = risposta.IdentitaId.HasValue
+            ? await _authRepo.GetPolicyAuthAsync(risposta.IdentitaId.Value)
             : null;
 
         var livello = policy?.LivelloEffettivo ?? "otp";
@@ -73,7 +75,9 @@ public sealed class AuthService : IAuthService
 
         // Carica sessione (scarto i permessi: NON vanno nel JWT) e policy per l'authlevel.
         var (sessione, _) = await _authRepo.GetSessioneAsync(risposta.Token);
-        var policy = await _authRepo.GetPolicyAuthAsync(sessione.OperatoreId);
+        var policy = sessione.IdentitaId.HasValue
+            ? await _authRepo.GetPolicyAuthAsync(sessione.IdentitaId.Value)
+            : null;
 
         var dati = new SessioneFirmataDto
         {
@@ -82,5 +86,52 @@ public sealed class AuthService : IAuthService
             AuthLevel     = policy?.LivelloEffettivo ?? "otp",
         };
         return (true, null, dati);
+    }
+
+    public async Task<(bool Ok, string? Errore, SessioneFirmataDto? Dati)> VerificaPasswordECaricaAsync(
+        string email, string password, string? ip)
+    {
+        CredenzialeDto cred;
+        try { cred = await _authRepo.GetPerLoginAsync(email); }
+        catch (SpStatusException) { return (false, "Credenziali non valide.", null); }
+
+        // lockout: gate server-side, prima della verifica hash
+        if (cred.BloccatoFino.HasValue && cred.BloccatoFino.Value > DateTime.Now)
+            return (false, "Account temporaneamente bloccato. Riprova più tardi.", null);
+
+        if (!_hasher.Verify(password, cred.PasswordHash))
+        {
+            try { await _authRepo.EsitoLoginAsync(cred.IdentitaId, false, null, ip, null); } catch { /* best-effort */ }
+            return (false, "Credenziali non valide.", null);
+        }
+
+        // ok: AccessoPassword apre la sessione e registra l'esito positivo atomicamente
+        string token;
+        try { token = await _authRepo.AccessoPasswordAsync(cred.IdentitaId, null, ip); }
+        catch (SpStatusException ex) { return (false, ex.Message, null); }
+        if (string.IsNullOrEmpty(token)) return (false, "Token di sessione assente.", null);
+
+        var (sessione, _) = await _authRepo.GetSessioneAsync(token);
+        var policy = sessione.IdentitaId.HasValue
+            ? await _authRepo.GetPolicyAuthAsync(sessione.IdentitaId.Value)
+            : null;
+
+        var dati = new SessioneFirmataDto
+        {
+            Sessione      = sessione,
+            TokenSessione = token,
+            AuthLevel     = policy?.LivelloEffettivo ?? "password",
+        };
+        return (true, null, dati);
+    }
+
+    public async Task<(bool Ok, string? Errore)> ImpostaPasswordAsync(int identitaId, string password, string? ip)
+    {
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            return (false, "La password deve avere almeno 8 caratteri.");
+        var hash = _hasher.Hash(password);
+        try { await _authRepo.ImpostaPasswordAsync(identitaId, hash, false, ip, null); }
+        catch (SpStatusException ex) { return (false, ex.Message); }
+        return (true, null);
     }
 }

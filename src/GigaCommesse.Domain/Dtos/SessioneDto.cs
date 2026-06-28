@@ -9,4 +9,5 @@ public sealed record SessioneDto(
     DateTime ScadenzaSessione,
     int?     AnagraficaId = null,
     int      TenantId     = 2,
-    bool     IsMaster     = false);
+    bool     IsMaster     = false,
+    int?     IdentitaId   = null);

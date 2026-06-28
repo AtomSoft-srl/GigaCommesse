@@ -22,6 +22,13 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IPrincipalProvider, TokenPrincipalProvider>();
 
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IAuthService, AuthService>();   // Api-only: produce auth (OTP/password); usa IPasswordHasher
+
+// Pepper bcrypt: letto da ENV di processo GIGA_BCRYPT_PEPPER (iniettata da Enter-GigaPepper / 1448).
+// Fail-fast: se assente l'app non parte (stesso stile della chiave JWT qui sopra).
+var pepper = builder.Configuration["GIGA_BCRYPT_PEPPER"]
+    ?? throw new InvalidOperationException("GIGA_BCRYPT_PEPPER assente: esegui Enter-GigaPepper prima di `dotnet run`.");
+builder.Services.AddSingleton<IPasswordHasher>(new BcryptPasswordHasher(pepper));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -51,6 +51,8 @@ public sealed class JwtService : IJwtService
             new("giga-anagrafica-id", s.AnagraficaId?.ToString() ?? ""),
             new("giga-tenant-id",     s.TenantId.ToString()),
             new("giga-is-master",     s.IsMaster ? "1" : "0"),
+            new("giga-identita-id",   s.IdentitaId?.ToString() ?? ""),
+            new("giga-livello",       s.Livello.ToString()),
         };
 
         if (s.Ruolo is not null)

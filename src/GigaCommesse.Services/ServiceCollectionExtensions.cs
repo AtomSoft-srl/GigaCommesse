@@ -41,7 +41,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VersioneService>();
         services.AddScoped<GeoService>();
         services.AddScoped<IMailService, MailKitMailService>();
-        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<PreferenzaService>();
         services.AddScoped<ImpostazioneService>();
         services.AddScoped<DocumentoService>();
